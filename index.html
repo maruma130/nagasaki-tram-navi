@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f4f7fa">
+<title>長崎トラムナビ</title>
+<style>
+:root{color-scheme:light;--blue:#1454a0;--ink:#172b3c;--muted:#526577;--line:#dce5ec;--bg:#f3f6f8;--white:#fff;--green:#147348}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;font-size:16px;line-height:1.5}button,input,select{font:inherit}button,a,input,select{-webkit-tap-highlight-color:transparent}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e8a820;outline-offset:3px}
+header{background:var(--white);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}header .head{max-width:660px;margin:auto;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:10px}.brand-icon{background:var(--blue);color:white;border-radius:11px;display:grid;place-items:center;width:44px;height:44px;font-weight:850;font-size:23px}.brand h1{margin:0;font-size:20px;letter-spacing:-.03em;line-height:1.3}.brand small{color:var(--muted);font-size:11px;font-weight:650;letter-spacing:.02em}
+.language{display:flex;flex-shrink:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}.language button{padding:8px 10px;background:white;border:0;font-size:12px;color:var(--muted);font-weight:700}.language button.active{background:var(--blue);color:white}
+main{max-width:660px;margin:auto;padding:20px 16px 26px}.intro{margin:0 0 15px}.intro h2{font-size:25px;margin:0 0 5px;line-height:1.4;letter-spacing:-.03em}.intro p,.help{color:var(--muted);font-size:13px;margin:0}
+.card{border:1px solid var(--line);border-radius:17px;background:white;padding:18px;margin:0 0 14px;box-shadow:0 4px 14px #18324808}.section-title{display:flex;align-items:center;gap:9px;margin:0 0 12px;font-size:17px;font-weight:750}.step{display:inline-grid;place-items:center;height:28px;width:28px;border-radius:50%;background:#e8eff7;color:var(--blue);font-size:14px;font-weight:800;flex-shrink:0}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.btn{border:1px solid #b8c8d7;border-radius:10px;background:white;color:var(--blue);font-weight:650;min-height:44px;padding:10px 13px;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}.btn.primary{background:var(--blue);border-color:var(--blue);color:white}.btn.full{width:100%}.btn.flat{border:0;background:none;padding:6px 9px;color:var(--blue);min-height:38px}.btn:disabled{background:#dce4ec;border-color:#dce4ec;color:#596c7c;cursor:default}
+.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}.field label{font-size:13px;color:var(--muted);font-weight:700}.input{width:100%;min-height:48px;border:1px solid #b9c8d6;border-radius:10px;background:#fff;color:var(--ink);padding:12px;font-size:16px}.input::placeholder{color:#718391}
+.results{display:grid;gap:6px;max-height:340px;overflow:auto;margin-top:8px}.results:empty{display:none}.result{display:flex;gap:9px;align-items:center;justify-content:space-between;width:100%;background:white;border:1px solid var(--line);border-radius:10px;padding:11px;text-align:left;color:var(--ink);min-height:54px}.result:hover{background:#f4f8fc}.result:focus-visible{outline-offset:-3px}.result strong{display:block;font-size:15px}.result small{display:block;color:var(--muted);font-size:12px}.end{flex-shrink:0;color:var(--muted);font-size:13px}.choice{border:1px solid #abc5e3;background:#f1f7fd;border-radius:12px;padding:13px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 0}.choice strong{font-size:17px}.choice small{display:block;color:var(--muted);font-size:12px}.choice:empty{display:none}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}.pill{border-radius:999px;border:1px solid var(--line);background:white;color:#31485c;font-size:13px;font-weight:650;padding:8px 12px;min-height:36px}.pill.active{background:#e3effd;border-color:#b7cde8;color:var(--blue)}
+.spot-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 0}.spot{display:flex;flex-direction:column;justify-content:flex-start;gap:5px;text-align:left;border:1px solid var(--line);border-radius:12px;background:#fbfcfe;padding:12px;color:var(--ink);font-size:14px;min-height:85px}.spot strong{font-size:15px}.spot small{font-size:12px;color:var(--muted)}.spot .square{color:#3371ab;font-size:11px;font-weight:750}
+.notice{border-radius:10px;background:#edf4fc;padding:10px 12px;font-size:13px;color:#244969;margin:10px 0}.notice:empty{display:none}.notice.warn{background:#fff3d6;color:#744900;border:1px solid #f2d493}.notice.error{background:#fff0ef;color:#9b2424;border:1px solid #efc1bd}.notice.success{background:#e9f6ee;color:var(--green);border:1px solid #b5d9c0}
+details{margin-top:12px}summary{color:var(--blue);font-size:14px;font-weight:700;cursor:pointer;padding:5px 0}details .help{margin:7px 0}.tiny{font-size:12px;color:var(--muted)}.inline-title{margin:15px 0 6px;font-size:13px;color:var(--muted);font-weight:750}.history{display:flex;flex-wrap:wrap;gap:6px}.history:empty{display:none}.history button{border:1px solid var(--line);border-radius:7px;padding:6px 9px;color:var(--blue);background:white;font-size:13px}
+.bottom{padding:8px 0 0;color:var(--muted);font-size:12px;text-align:center}.bottom button{font-size:12px}.footer-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}.footer-links a{color:var(--muted);padding:6px 8px}
+dialog{border:1px solid var(--line);background:white;color:var(--ink);border-radius:16px;padding:20px;width:min(420px,calc(100vw - 30px));max-height:85vh;overflow:auto;box-shadow:0 10px 65px #182b4860}dialog::backdrop{background:#142c4380}dialog h2{font-size:20px;margin:0 0 12px}dialog ul{padding-left:20px;font-size:14px}dialog li{margin:7px 0}dialog p{font-size:14px;color:var(--muted)}.dialog-actions{display:grid;gap:8px;margin-top:15px}.phase{font-size:12px;color:#557087;margin:0 0 10px}
+@media(max-width:360px){.brand h1{font-size:17px}.brand-icon{width:36px;height:36px}.language button{padding:8px 7px}.card{padding:14px}.spot-grid{gap:6px}.spot{padding:9px}.intro h2{font-size:23px}}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="head"><div class="brand"><div class="brand-icon" aria-hidden="true">電</div><div><h1 data-i18n="brand">長崎トラムナビ</h1><small data-i18n="subBrand">NAGASAKI TRAM NAVI</small></div></div><div class="language" aria-label="Language"><button id="lang-ja" type="button">日本語</button><button id="lang-en" type="button">EN</button></div></div></header>
+<main>
+<div class="intro"><h2 data-i18n="intro">どこへ行きますか？</h2><p data-i18n="introHelp">乗車する停留場と目的地を選びましょう。</p></div>
+<div class="phase" data-i18n="phase">開発試験版 v0.1 ｜ 出発地・目的地検索</div>
+<section class="card" aria-labelledby="origin-title">
+<h3 class="section-title" id="origin-title"><span class="step">1</span><span data-i18n="origin">出発地</span></h3>
+<button id="gpsBtn" class="btn primary full" type="button" data-i18n="gps">◎ 現在地から最寄り停留場を探す</button>
+<div id="gpsNotice" class="notice" role="status" aria-live="polite"></div>
+<div id="gpsCandidates" class="results"></div>
+<div class="field"><label for="originInput" data-i18n="manualOrigin">停留場名で選ぶ</label><input id="originInput" class="input" autocomplete="off" data-placeholder="originPlaceholder" placeholder="例：長崎駅前"></div>
+<button id="originListBtn" class="btn flat" type="button" data-i18n="allStops">全停留場を表示</button>
+<div id="originResults" class="results" aria-live="polite"></div>
+<div id="originChoice" class="choice"></div>
+<div class="actions"><a id="walkMap" class="btn" href="#" target="_blank" rel="noopener noreferrer" hidden data-i18n="walkMap">Google Mapsで徒歩経路を確認 ↗</a></div><p id="platformNote" class="help" data-i18n="mapNote" hidden>停留場の代表座標を表示します。方面別の正確な乗り場ではありません。</p>
+<details id="originImport"><summary data-i18n="mapImport">地図の座標から指定</summary><p class="help" data-i18n="importHelp">Google Mapsで場所を確認し、座標が含まれるURLまたは緯度,経度を貼り付けてください。短縮URLは直接読み取れません。</p><a class="btn flat" href="https://www.google.com/maps/" target="_blank" rel="noopener noreferrer" data-i18n="openMaps">Google Mapsを開く ↗</a><div class="field"><input class="input" id="originCoord" aria-label="出発地の座標" data-aria="originCoord" data-placeholder="coordPlaceholder" placeholder="32.752537,129.8718535" autocomplete="off"></div><button id="originImportBtn" class="btn" type="button" data-i18n="importBtn">最寄り停留場を探す</button><div id="originImportNotice" class="notice" role="status"></div></details>
+</section>
+<section class="card" aria-labelledby="dest-title">
+<h3 class="section-title" id="dest-title"><span class="step">2</span><span data-i18n="dest">目的地</span></h3>
+<div class="field"><label for="destInput" data-i18n="destLabel">停留場・施設名で検索</label><input class="input" id="destInput" autocomplete="off" data-placeholder="destPlaceholder" placeholder="例：グラバー園、平和公園"></div>
+<div id="destResults" class="results" aria-live="polite"></div><div id="noResults" class="notice" hidden></div>
+<div id="destChoice" class="choice"></div>
+<div id="destBrowse">
+<div class="pills" id="categoryPills" aria-label="Categories"></div>
+<h4 class="inline-title" id="browseTitle"></h4><div id="spots" class="spot-grid"></div>
+<h4 class="inline-title" id="historyTitle" data-i18n="history" hidden>最近の検索</h4><div id="historyList" class="history"></div>
+</div>
+<details id="destImport"><summary data-i18n="addressImport">住所・登録されていない施設・地図から指定</summary><p class="help" data-i18n="addressHelp">Google Mapsで住所や施設名を検索し、地点の座標を取得してください。Google Mapsの外部検索を利用します。</p><div class="field"><label for="mapQuery" data-i18n="mapQueryLabel">住所・施設名</label><input class="input" id="mapQuery" data-placeholder="mapQueryPlaceholder" placeholder="施設名や住所" autocomplete="off"></div><button id="mapSearchBtn" class="btn flat" type="button" data-i18n="openMapsSearch">Google Mapsで検索 ↗</button><p class="help" data-i18n="importHelp">Google Mapsで場所を確認し、座標が含まれるURLまたは緯度,経度を貼り付けてください。短縮URLは直接読み取れません。</p><input id="destCoord" class="input" aria-label="目的地の座標" data-aria="destCoord" data-placeholder="coordPlaceholder" placeholder="32.752537,129.8718535" autocomplete="off"><button id="destImportBtn" class="btn" type="button" data-i18n="importBtn">最寄り停留場を探す</button><div id="destImportNotice" class="notice" role="status"></div><div id="destCandidates" class="results"></div></details>
+</section>
+<button id="confirmBtn" class="btn primary full" type="button" disabled data-i18n="confirm">選択内容を確認</button>
+<div id="confirmResult" class="notice" role="status" aria-live="polite"></div>
+<footer class="bottom"><div class="footer-links"><button class="btn flat" id="privacyBtn" type="button" data-i18n="privacy">位置情報・プライバシー</button><button class="btn flat" id="settingsBtn" type="button" data-i18n="settings">設定</button><a href="https://www.naga-den.com/pages/9/" rel="noopener noreferrer" target="_blank" data-i18n="official">公式路線情報 ↗</a></div><span data-i18n="footer">長崎トラムナビ / 開発試験版</span></footer>
+</main>
+<dialog id="privacyDialog" aria-labelledby="privacyHeading"><h2 id="privacyHeading" data-i18n="privacyTitle">位置情報の取扱いについて</h2><p data-i18n="privacyIntro">現在地を確認し、乗車する停留場を探すために位置情報を利用します。</p><ul><li data-i18n="privacy1">取得した位置情報は端末内で処理します。</li><li data-i18n="privacy2">当サービスのサーバーに位置情報・移動履歴を送信しません。</li><li data-i18n="privacy3">位置情報は履歴として保存しません。利用者登録は不要です。</li></ul><p data-i18n="privacyExternal">Google Mapsを利用する場合、外部サービスのプライバシーポリシーが適用されます。</p><div class="dialog-actions"><button id="allowGps" type="button" class="btn primary full" data-i18n="allowGps" hidden>位置情報の利用に進む</button><button id="declineGps" type="button" class="btn full" data-i18n="declineGps">位置情報を使わずに進む</button></div></dialog>
+<dialog id="settingsDialog" aria-labelledby="settingsHeading"><h2 id="settingsHeading" data-i18n="settings">設定</h2><p data-i18n="settingsHelp">この端末に保存された検索履歴と言語設定を管理します。</p><div class="dialog-actions"><button id="clearHistory" type="button" class="btn full" data-i18n="clearHistory">検索履歴を削除</button><button id="clearAll" type="button" class="btn full" data-i18n="clearAll">保存データをすべて削除</button><button id="closeSettings" type="button" class="btn primary full" data-i18n="close">閉じる</button></div><div id="settingsNotice" class="notice" role="status"></div></dialog>
+<script>
+"use strict";
+const DATA = {
+  "name": "長崎トラムナビ",
+  "status": "development-checkpoint",
+  "date": "2026-12-21",
+  "sources": {
+    "coordinates": "https://www.naga-den-spmap.com/api/master",
+    "names": "https://www.naga-den.com/pages/9/",
+    "routeMap": "https://www.naga-den.com/relays/download/9/1789/155//?file=%2Ffiles%2Flibs%2F6996%2F202603271529469650.pdf",
+    "travelTimes": "https://www.naga-den.com/files/libs/6772/202602041817332449.pdf",
+    "specialService": "https://www.city.nagasaki.lg.jp/uploaded/attachment/54134.pdf"
+  },
+  "notes": [
+    "API coordinates are stop representative points, not verified platform coordinates.",
+    "Travel minutes are published reference times, not live arrival predictions.",
+    "2/4 and short workings require additional validation; no invented departure timetable.",
+    "Special station 13A is served only toward Akasako on the ordinary routes.",
+    "The two City Hall IDs are distinct; interchange requires pedestrian movement."
+  ],
+  "stops": {
+    "11": {
+      "ja": "赤迫",
+      "en": "Akasako",
+      "lat": 32.794006,
+      "lon": 129.857335
+    },
+    "12": {
+      "ja": "住吉",
+      "en": "Sumiyoshi",
+      "lat": 32.7921155,
+      "lon": 129.8598045
+    },
+    "13A": {
+      "ja": "昭和町通",
+      "en": "Showamachi-dori",
+      "lat": 32.79082,
+      "lon": 129.860551
+    },
+    "13": {
+      "ja": "千歳町",
+      "en": "Chitose-machi",
+      "lat": 32.7896445,
+      "lon": 129.8610055
+    },
+    "14": {
+      "ja": "若葉町",
+      "en": "Wakaba-machi",
+      "lat": 32.787845,
+      "lon": 129.8616
+    },
+    "15": {
+      "ja": "長崎大学",
+      "en": "Nagasaki University",
+      "lat": 32.7849675,
+      "lon": 129.8624485
+    },
+    "16": {
+      "ja": "岩屋橋",
+      "en": "Iwayabashi",
+      "lat": 32.7824935,
+      "lon": 129.8623615
+    },
+    "17": {
+      "ja": "浦上車庫",
+      "en": "Urakami Tram Depot",
+      "lat": 32.779923,
+      "lon": 129.861539
+    },
+    "18": {
+      "ja": "大橋",
+      "en": "Ohashi",
+      "lat": 32.7779335,
+      "lon": 129.86141
+    },
+    "19": {
+      "ja": "平和公園",
+      "en": "Peace Park",
+      "lat": 32.7740545,
+      "lon": 129.862018
+    },
+    "20": {
+      "ja": "原爆資料館",
+      "en": "Atomic Bomb Museum",
+      "lat": 32.7705665,
+      "lon": 129.863748
+    },
+    "21": {
+      "ja": "大学病院",
+      "en": "University Hospital",
+      "lat": 32.7690185,
+      "lon": 129.864113
+    },
+    "22": {
+      "ja": "浦上駅前",
+      "en": "Urakami Station",
+      "lat": 32.765497,
+      "lon": 129.864181
+    },
+    "23": {
+      "ja": "茂里町",
+      "en": "Mori-machi",
+      "lat": 32.76414,
+      "lon": 129.864523
+    },
+    "24": {
+      "ja": "スタジアムシティノース",
+      "en": "Stadium City North",
+      "lat": 32.761291,
+      "lon": 129.8658205
+    },
+    "25": {
+      "ja": "スタジアムシティサウス",
+      "en": "Stadium City South",
+      "lat": 32.7581395,
+      "lon": 129.8685875
+    },
+    "26": {
+      "ja": "八千代町",
+      "en": "Yachiyo-machi",
+      "lat": 32.7553575,
+      "lon": 129.87025
+    },
+    "27": {
+      "ja": "長崎駅前",
+      "en": "Nagasaki Station",
+      "lat": 32.752537,
+      "lon": 129.8718535
+    },
+    "28": {
+      "ja": "五島町",
+      "en": "Goto-machi",
+      "lat": 32.749101,
+      "lon": 129.8722675
+    },
+    "29": {
+      "ja": "大波止",
+      "en": "Ohato",
+      "lat": 32.745821,
+      "lon": 129.872117
+    },
+    "30": {
+      "ja": "出島",
+      "en": "Dejima",
+      "lat": 32.743946,
+      "lon": 129.871725
+    },
+    "31": {
+      "ja": "新地中華街",
+      "en": "Shinchi Chinatown",
+      "lat": 32.7430055,
+      "lon": 129.875071
+    },
+    "32": {
+      "ja": "西浜町",
+      "en": "Nishihamano-machi",
+      "lat": 32.743746,
+      "lon": 129.87604
+    },
+    "33": {
+      "ja": "観光通",
+      "en": "Kanko-dori",
+      "lat": 32.743434,
+      "lon": 129.8777775
+    },
+    "34": {
+      "ja": "思案橋",
+      "en": "Shianbashi",
+      "lat": 32.7427305,
+      "lon": 129.8802335
+    },
+    "35": {
+      "ja": "崇福寺",
+      "en": "Sofukuji Temple",
+      "lat": 32.741263,
+      "lon": 129.882486
+    },
+    "36": {
+      "ja": "浜町アーケード",
+      "en": "Hamano-machi Arcade",
+      "lat": 32.7446305,
+      "lon": 129.8767115
+    },
+    "37": {
+      "ja": "めがね橋",
+      "en": "Meganebashi Bridge",
+      "lat": 32.7469465,
+      "lon": 129.878382
+    },
+    "38": {
+      "ja": "市役所",
+      "en": "City Hall",
+      "lat": 32.7491285,
+      "lon": 129.880507,
+      "qualifier": {
+        "ja": "5号系統",
+        "en": "Line 5"
+      }
+    },
+    "39": {
+      "ja": "諏訪神社",
+      "en": "Suwa-jinja Shrine",
+      "lat": 32.7525725,
+      "lon": 129.8842505
+    },
+    "40": {
+      "ja": "新大工町",
+      "en": "Shindaiku-machi",
+      "lat": 32.752274,
+      "lon": 129.886386
+    },
+    "41": {
+      "ja": "新中川町",
+      "en": "Shinnakagawa-machi",
+      "lat": 32.7522545,
+      "lon": 129.8907275
+    },
+    "43": {
+      "ja": "蛍茶屋",
+      "en": "Hotarujaya",
+      "lat": 32.751405,
+      "lon": 129.893645
+    },
+    "44": {
+      "ja": "桜町",
+      "en": "Sakura-machi",
+      "lat": 32.750702,
+      "lon": 129.8764585
+    },
+    "45": {
+      "ja": "市役所",
+      "en": "City Hall",
+      "lat": 32.749667,
+      "lon": 129.88041,
+      "qualifier": {
+        "ja": "3号系統",
+        "en": "Line 3"
+      }
+    },
+    "47": {
+      "ja": "メディカルセンター",
+      "en": "Medical Center",
+      "lat": 32.740535,
+      "lon": 129.872458
+    },
+    "48": {
+      "ja": "大浦海岸通",
+      "en": "Ourakaigan-dori",
+      "lat": 32.7378115,
+      "lon": 129.8705845
+    },
+    "50": {
+      "ja": "大浦天主堂",
+      "en": "Oura Cathedral",
+      "lat": 32.7362035,
+      "lon": 129.8708715
+    },
+    "51": {
+      "ja": "石橋",
+      "en": "Ishibashi",
+      "lat": 32.734394,
+      "lon": 129.872326
+    }
+  },
+  "routes": {
+    "1": {
+      "status": "regular",
+      "color": "#1856AD",
+      "stations": [
+        "11",
+        "12",
+        "13A",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "35"
+      ],
+      "cumulativeMinutes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        12,
+        14,
+        15,
+        17,
+        19,
+        20,
+        22,
+        24,
+        26,
+        28,
+        31,
+        33,
+        35,
+        36,
+        37
+      ],
+      "skipOutbound": [
+        "13A"
+      ]
+    },
+    "3": {
+      "status": "regular",
+      "color": "#C62828",
+      "stations": [
+        "11",
+        "12",
+        "13A",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "44",
+        "45",
+        "39",
+        "40",
+        "41",
+        "43"
+      ],
+      "cumulativeMinutes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        12,
+        14,
+        15,
+        17,
+        19,
+        20,
+        22,
+        24,
+        26,
+        29,
+        31,
+        33,
+        34
+      ],
+      "skipOutbound": [
+        "13A"
+      ]
+    },
+    "5": {
+      "status": "regular",
+      "color": "#00843D",
+      "stations": [
+        "43",
+        "41",
+        "40",
+        "39",
+        "38",
+        "37",
+        "36",
+        "32",
+        "31",
+        "47",
+        "48",
+        "50",
+        "51"
+      ],
+      "cumulativeMinutes": [
+        0,
+        1,
+        3,
+        5,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        23
+      ],
+      "skipOutbound": []
+    },
+    "2": {
+      "status": "live-confirmed-only",
+      "color": "#FFFFFF",
+      "stations": [
+        "11",
+        "12",
+        "13A",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30",
+        "31",
+        "32",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "43"
+      ],
+      "skipOutbound": [
+        "13A"
+      ],
+      "timeEstimation": "pending confirmation; do not invent schedule"
+    },
+    "4": {
+      "status": "suspended",
+      "color": "#F2C000",
+      "stations": [
+        "35",
+        "34",
+        "33",
+        "32",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "43"
+      ],
+      "skipOutbound": [],
+      "timeEstimation": "not eligible for normal routing"
+    }
+  },
+  "walkingInterchanges": [
+    {
+      "stationIds": [
+        "38",
+        "45"
+      ],
+      "timeMinutes": null
+    }
+  ],
+  "validation": {
+    "masterIdMatch": true,
+    "regularRouteConnectivityOrderedPairs": 1482,
+    "routeTimesMonotonic": true,
+    "specialRoutesNotInDefaultGraph": true
+  }
+};
+const SPOTS = [
+ {key:"glover",ja:"グラバー園",en:"Glover Garden",cat:"sight",ids:["50"],aliases:"ぐらばー"},
+ {key:"peace",ja:"平和公園",en:"Peace Park",cat:"sight",ids:["19"],aliases:"平和祈念像 へいわこうえん"},
+ {key:"atomic",ja:"長崎原爆資料館",en:"Nagasaki Atomic Bomb Museum",cat:"sight",ids:["20"],aliases:"原爆"},
+ {key:"dejima",ja:"出島",en:"Dejima",cat:"sight",ids:["30","31"],aliases:"でじま"},
+ {key:"megane",ja:"眼鏡橋",en:"Meganebashi Bridge",cat:"sight",ids:["37"],aliases:"めがね橋 メガネ橋"},
+ {key:"oura",ja:"大浦天主堂",en:"Oura Cathedral",cat:"sight",ids:["50"],aliases:"大浦天主堂教会"},
+ {key:"chinatown",ja:"長崎新地中華街",en:"Nagasaki Shinchi Chinatown",cat:"sight",ids:["31"],aliases:"中華街"},
+ {key:"sofukuji",ja:"崇福寺",en:"Sofukuji Temple",cat:"sight",ids:["35"],aliases:"そうふくじ"},
+ {key:"confucius",ja:"長崎孔子廟・中国歴代博物館",en:"Nagasaki Confucius Shrine",cat:"sight",ids:["50"],aliases:"孔子廟"},
+ {key:"museum",ja:"長崎県美術館",en:"Nagasaki Prefectural Art Museum",cat:"sight",ids:["47","30"],aliases:"県美術館"},
+ {key:"nagasakist",ja:"JR長崎駅",en:"JR Nagasaki Station",cat:"public",ids:["27"],aliases:"長崎駅"},
+ {key:"cityhall",ja:"長崎市役所",en:"Nagasaki City Hall",cat:"public",ids:["38","45"],aliases:"市役所"},
+ {key:"amup",ja:"アミュプラザ長崎",en:"AMU Plaza Nagasaki",cat:"shopping",ids:["27"],aliases:"アミュ 長崎駅"},
+ {key:"stadium",ja:"長崎スタジアムシティ",en:"Nagasaki Stadium City",cat:"shopping",ids:["24","25"],aliases:"スタジアム Vファーレン ハピネスアリーナ"},
+ {key:"hamano",ja:"浜町アーケード",en:"Hamano-machi Arcade",cat:"shopping",ids:["36","33"],aliases:"浜の町 浜町"},
+ {key:"newnaga",ja:"ホテルニュー長崎",en:"Hotel New Nagasaki",cat:"hotel",ids:["27"],aliases:"ニュー長崎",source:"https://www.newnaga.com/access/"},
+ {key:"forza",ja:"ホテルフォルツァ長崎",en:"Hotel Forza Nagasaki",cat:"hotel",ids:["33"],aliases:"フォルツァ",source:"https://www.hotelforza.jp/nagasaki/access/"},
+ {key:"dormy",ja:"ドーミーイン長崎新地中華街",en:"Dormy Inn Nagasaki Shinchi Chinatown",cat:"hotel",ids:["31"],aliases:"ドーミーイン 出島の湯",source:"https://dormy-hotels.com/dormyinn/hotels/nagasaki/access/"}
+];
+const DICT={
+  "ja": {
+    "brand": "長崎トラムナビ",
+    "subBrand": "NAGASAKI TRAM NAVI",
+    "intro": "どこへ行きますか？",
+    "introHelp": "乗車する停留場と目的地を選びましょう。",
+    "phase": "開発試験版 v0.1 ｜ 出発地・目的地検索",
+    "origin": "出発地",
+    "gps": "◎ 現在地から最寄り停留場を探す",
+    "manualOrigin": "停留場名で選ぶ",
+    "originPlaceholder": "例：長崎駅前",
+    "walkMap": "Google Mapsで徒歩経路を確認 ↗",
+    "allStops": "全停留場を表示",
+    "hideStops": "停留場一覧を閉じる",
+    "mapImport": "地図の座標から指定",
+    "importHelp": "Google Mapsで場所を確認し、座標が含まれるURLまたは緯度,経度を貼り付けてください。短縮URLは直接読み取れません。",
+    "openMaps": "Google Mapsを開く ↗",
+    "coordPlaceholder": "例：32.752537,129.8718535",
+    "originCoord": "出発地の座標",
+    "destCoord": "目的地の座標",
+    "importBtn": "最寄り停留場を探す",
+    "dest": "目的地",
+    "destLabel": "停留場・施設名で検索",
+    "destPlaceholder": "例：グラバー園、平和公園",
+    "history": "最近の検索",
+    "addressImport": "住所・登録されていない施設・地図から指定",
+    "addressHelp": "Google Mapsで住所や施設名を検索し、地点の座標を取得してください。Google Mapsの外部検索を利用します。",
+    "mapQueryLabel": "住所・施設名",
+    "mapQueryPlaceholder": "施設名や住所",
+    "openMapsSearch": "Google Mapsで検索 ↗",
+    "confirm": "選択内容を確認",
+    "privacy": "位置情報・プライバシー",
+    "settings": "設定",
+    "official": "公式路線情報 ↗",
+    "footer": "長崎トラムナビ / 開発試験版",
+    "privacyTitle": "位置情報の取扱いについて",
+    "privacyIntro": "現在地を確認し、乗車する停留場を探すために位置情報を利用します。",
+    "privacy1": "取得した位置情報は端末内で処理します。",
+    "privacy2": "当サービスのサーバーに位置情報・移動履歴を送信しません。",
+    "privacy3": "位置情報は履歴として保存しません。利用者登録は不要です。",
+    "privacyExternal": "Google Mapsを利用する場合、外部サービスのプライバシーポリシーが適用されます。",
+    "allowGps": "位置情報の利用に進む",
+    "declineGps": "位置情報を使わずに進む",
+    "settingsHelp": "この端末に保存された検索履歴と言語設定を管理します。",
+    "clearHistory": "検索履歴を削除",
+    "clearAll": "保存データをすべて削除",
+    "close": "閉じる",
+    "gpsLoading": "現在地を取得中…",
+    "gpsError": "現在地を取得できません。位置情報の許可を確認するか、停留場を手動で選択してください。",
+    "gpsUnavailable": "このブラウザでは位置情報を取得できません。HTTPSで開くか、停留場を選択してください。",
+    "near": "最寄り候補",
+    "distance": "直線距離",
+    "accuracy": "位置精度の目安",
+    "metres": "m",
+    "far1": "停留場まで1km以上離れています。徒歩経路をご確認ください。",
+    "far3": "路面電車の沿線から3km以上離れています。乗車地点を確認してください。",
+    "found": "候補を表示しています。正しい乗り場を確認してください。",
+    "originSelected": "出発停留場",
+    "destSelected": "降車停留場",
+    "change": "変更",
+    "stop": "停留場",
+    "spot": "施設",
+    "recommendedStop": "案内停留場",
+    "moreStops": "候補停留場",
+    "sight": "観光地",
+    "shopping": "商業施設",
+    "public": "公共・交通",
+    "stops": "停留場",
+    "hotel": "宿泊施設",
+    "all": "すべて",
+    "favorites": "主な観光地",
+    "notFound": "見つかりませんでした。Google Maps検索・座標取り込みをお試しください。",
+    "noHotel": "宿泊施設は現在未登録です。外部検索から指定できます。",
+    "invalidCoord": "座標を読み取れません。緯度,経度を入力するか、座標付きのGoogle Maps URLを使用してください。",
+    "importApprox": "地図の表示中心を取得しました。目的の地点と一致するか確認してください。",
+    "importOK": "座標の最寄り候補を表示しました。",
+    "imported": "地図から指定した地点",
+    "sameStop": "出発地と目的地が同じ停留場です。電車での移動は不要です。",
+    "confirmed": "選択内容を確認しました。経路検索は次の開発段階で実装します。",
+    "historyCleared": "検索履歴を削除しました。",
+    "allCleared": "保存データを削除しました。",
+    "mapNote": "停留場の代表座標を表示します。方面別の正確な乗り場ではありません。"
+  },
+  "en": {
+    "brand": "Nagasaki Tram Navi",
+    "subBrand": "長崎トラムナビ",
+    "intro": "Where are you going?",
+    "introHelp": "Choose a boarding stop and your destination.",
+    "phase": "Development test v0.1 | Origin and destination",
+    "origin": "Start",
+    "gps": "◎ Find a stop near my location",
+    "manualOrigin": "Choose a tram stop",
+    "originPlaceholder": "e.g. Nagasaki Station",
+    "walkMap": "Walking directions in Google Maps ↗",
+    "allStops": "Show all tram stops",
+    "hideStops": "Hide tram stop list",
+    "mapImport": "Choose from map coordinates",
+    "importHelp": "Find the place on Google Maps, then paste a URL containing coordinates or latitude, longitude. Shortened links cannot be read directly.",
+    "openMaps": "Open Google Maps ↗",
+    "coordPlaceholder": "e.g. 32.752537,129.8718535",
+    "originCoord": "Origin coordinates",
+    "destCoord": "Destination coordinates",
+    "importBtn": "Find nearby stops",
+    "dest": "Destination",
+    "destLabel": "Search for a stop or place",
+    "destPlaceholder": "e.g. Glover Garden, Peace Park",
+    "history": "Recent searches",
+    "addressImport": "Address, other place or map coordinates",
+    "addressHelp": "Search the address or place in Google Maps and obtain its coordinates. This uses external Google Maps search.",
+    "mapQueryLabel": "Address or place name",
+    "mapQueryPlaceholder": "Enter a place or address",
+    "openMapsSearch": "Search Google Maps ↗",
+    "confirm": "Confirm selection",
+    "privacy": "Location & privacy",
+    "settings": "Settings",
+    "official": "Official route info ↗",
+    "footer": "Nagasaki Tram Navi / Development test",
+    "privacyTitle": "About location information",
+    "privacyIntro": "Location is used to find your boarding stop.",
+    "privacy1": "Your location is processed on your device.",
+    "privacy2": "We do not send your location or travel history to this service's server.",
+    "privacy3": "Location is not stored as a history. No account is required.",
+    "privacyExternal": "When using Google Maps, the external service's privacy policy applies.",
+    "allowGps": "Continue with location",
+    "declineGps": "Continue without location",
+    "settingsHelp": "Manage search history and language preferences stored on this device.",
+    "clearHistory": "Delete search history",
+    "clearAll": "Delete all saved data",
+    "close": "Close",
+    "gpsLoading": "Getting your location…",
+    "gpsError": "Location is unavailable. Check permissions or choose a stop manually.",
+    "gpsUnavailable": "Location is unavailable in this browser. Use HTTPS or choose a stop.",
+    "near": "Nearby stops",
+    "distance": "Straight-line distance",
+    "accuracy": "Estimated location accuracy",
+    "metres": "m",
+    "far1": "You are at least 1 km from a tram stop. Check your walking route.",
+    "far3": "You are at least 3 km from the tram network. Check your boarding location.",
+    "found": "Nearby stops shown. Check the correct boarding area.",
+    "originSelected": "Boarding stop",
+    "destSelected": "Alighting stop",
+    "change": "Change",
+    "stop": "Stop",
+    "spot": "Place",
+    "recommendedStop": "Suggested stop",
+    "moreStops": "Other stops",
+    "sight": "Attractions",
+    "shopping": "Shopping",
+    "public": "Public & transport",
+    "stops": "Tram stops",
+    "hotel": "Hotels",
+    "all": "All",
+    "favorites": "Popular places",
+    "notFound": "No results. Try external Google Maps search and coordinate import.",
+    "noHotel": "Hotels are not in the test database yet. Use external search.",
+    "invalidCoord": "Coordinates could not be read. Enter latitude, longitude or a Google Maps URL containing coordinates.",
+    "importApprox": "Map viewport center found. Check that it matches your intended place.",
+    "importOK": "Nearby stops for this location are shown.",
+    "imported": "Place from map",
+    "sameStop": "The boarding and alighting stops are the same. A tram ride is not necessary.",
+    "confirmed": "Selection confirmed. Route search will be implemented in the next development stage.",
+    "historyCleared": "Search history deleted.",
+    "allCleared": "Saved data deleted.",
+    "mapNote": "Stop representative point; exact direction-specific platforms are not verified."
+  }
+};
+const STORE={lang:"nagasakiTramNavi.lang",history:"nagasakiTramNavi.history",gpsPref:"nagasakiTramNavi.gpsPref"};
+const $=id=>document.getElementById(id);
+const safeGet=k=>{try{return localStorage.getItem(k)}catch{return null}};
+const safeSet=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const safeRemove=k=>{try{localStorage.removeItem(k)}catch{}};
+const initialLang=()=>/^ja(?:-|$)/i.test(navigator.language||"")?"ja":"en";
+let lang=["ja","en"].includes(safeGet(STORE.lang))?safeGet(STORE.lang):initialLang();
+let originShowAll=false,category="all",origin=null,dest=null,gpsChoices=[],importChoices=[],gpsAccuracy=null,gpsMode=false,selectedSpot=null;
+let lastGpsMessage=null, lastImportMessage=null,lastDestImportMessage=null,confirmed=false,gpsRequestId=0;
+const t=key=>DICT[lang][key]||key;
+const normalize=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/[\s・\-‐‑–—]+/g,"");
+function stopName(id){
+ const s=DATA.stops[id];if(!s)return id;
+ return s[lang]+(s.qualifier?" ("+s.qualifier[lang]+")":"");
+}
+const allStops=Object.keys(DATA.stops).sort((a,b)=>parseInt(a)-parseInt(b)||a.localeCompare(b));
+const match=(q,values)=>values.some(v=>normalize(v).includes(normalize(q)));
+function stopMatches(id,q){
+ const s=DATA.stops[id];
+ return match(q,[id,s.ja,s.en,s.qualifier?.ja,s.qualifier?.en,
+ id==="24"?"SCノース SC North 銭座町":"",
+ id==="25"?"SCサウス SC South 宝町":"",
+ id==="27"?"長崎駅 Nagasaki Station":"",
+ id==="37"?"眼鏡橋 メガネ橋":"",
+ id==="47"?"メディカル C":"",
+ id==="13A"?"しょうわまちどおり":""]);
+}
+function spotMatches(s,q){return match(q,[s.ja,s.en,s.aliases,...s.ids.map(id=>DATA.stops[id].ja)])}
+function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
+function clear(node){node.replaceChildren()}
+function notify(id, key, type="",extra=""){const n=$(id);n.className="notice"+(type?" "+type:"");n.textContent=key?(t(key)+(extra?" "+extra:"")):""}
+function showSavedNotice(){if(lastGpsMessage)notify("gpsNotice",...lastGpsMessage);if(lastImportMessage)notify("originImportNotice",...lastImportMessage);if(lastDestImportMessage)notify("destImportNotice",...lastDestImportMessage)}
+function rememberNotice(which,key,type="",extra=""){const args=[key,type,extra];if(which==="gps")lastGpsMessage=args;else if(which==="origin")lastImportMessage=args;else lastDestImportMessage=args;notify(which==="gps"?"gpsNotice":which==="origin"?"originImportNotice":"destImportNotice",...args)}
+function distance(p,q){const r=Math.PI/180,n=d=>d*r;const a=Math.sin(n(q.lat-p.lat)/2)**2+Math.cos(n(p.lat))*Math.cos(n(q.lat))*Math.sin(n(q.lon-p.lon)/2)**2;return 6371000*2*Math.asin(Math.min(1,Math.sqrt(a)))}
+function nearby(p){return allStops.map(id=>({id,m:distance(p,DATA.stops[id])})).sort((a,b)=>a.m-b.m).slice(0,3)}
+const dm=m=>m>=1000?(m/1000).toFixed(1)+" km":Math.round(m)+" m";
+function rowButton(title,detail,end,fun){
+ const b=el("button","result");b.type="button";const l=el("span");l.append(el("strong","",title));if(detail)l.append(el("small","",detail));b.append(l);if(end)b.append(el("span","end",end));b.addEventListener("click",fun);return b;
+}
+function clearSelection(kind){confirmed=false;if(kind==="origin"){origin=null;originShowAll=false;$("originInput").value="";gpsChoices=[];lastGpsMessage=null;notify("gpsNotice")}else{dest=null;selectedSpot=null;$("destInput").value="";importChoices=[]}render()}
+function chooseOrigin(id,source="manual",m=null){
+ if(source==="manual"){++gpsRequestId;$("gpsBtn").disabled=false;gpsChoices=[];lastGpsMessage=null;notify("gpsNotice");}
+ origin={id,source,m};originShowAll=false;$("originInput").value="";confirmed=false;render();
+}
+function getHistory(){
+ try{const arr=JSON.parse(safeGet(STORE.history)||"[]");return Array.isArray(arr)?arr.filter(x=>typeof x==="string").slice(0,8):[]}catch{return []}
+}
+function addHistory(value){safeSet(STORE.history,JSON.stringify([value,...getHistory().filter(x=>x!==value)].slice(0,8)))}
+function chooseDest(id,spot=null,source="manual"){
+ dest={id,spotKey:spot?.key||null,source};selectedSpot=spot;confirmed=false;$("destInput").value="";
+ if(source!=="import")addHistory(spot?"place:"+spot.key:"stop:"+id);
+ render();
+}
+function choiceCard(id,kind,choice){
+ const root=$(id);clear(root);if(!choice)return;
+ const content=el("div");content.append(el("small","",t(kind==="origin"?"originSelected":"destSelected")));content.append(el("strong","",stopName(choice.id)));
+ if(kind==="origin"&&choice.m!==null&&choice.m!==undefined)content.append(el("small","",t("distance")+" "+dm(choice.m)));
+ if(kind==="dest"&&selectedSpot)content.append(el("small","",selectedSpot[lang]));
+ if(kind==="dest"&&choice.source==="import")content.append(el("small","",t("imported")));
+ const b=el("button","btn flat",t("change"));b.type="button";b.addEventListener("click",()=>clearSelection(kind));root.append(content,b);
+}
+function renderOrigin(){
+ const q=$("originInput").value.trim(),root=$("originResults");clear(root);
+ $("originListBtn").hidden=!!q; $("originListBtn").textContent=t(originShowAll?"hideStops":"allStops");
+ if(q||originShowAll){
+  const ids=allStops.filter(id=>stopMatches(id,q));
+  for(const id of ids)root.append(rowButton(stopName(id),t("stop")+" "+id,"›",()=>chooseOrigin(id)));
+  if(!ids.length)root.append(el("p","help",t("notFound")));
+ }
+ choiceCard("originChoice","origin",origin);
+ const a=$("walkMap");a.hidden=!origin;$("platformNote").hidden=!origin;
+ if(origin){const p=DATA.stops[origin.id];a.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(p.lat+","+p.lon)+"&travelmode=walking";a.title=t("mapNote")}
+ const c=$("gpsCandidates");clear(c);for(const v of gpsChoices)c.append(rowButton(stopName(v.id),t("distance")+" · "+t("mapNote"),dm(v.m),()=>chooseOrigin(v.id,"gps",v.m)));
+}
+function renderDestSearch(){
+ const q=$("destInput").value.trim(),root=$("destResults");clear(root);
+ $("noResults").hidden=true;
+ if(q){
+  const stops=allStops.filter(id=>stopMatches(id,q));
+  const spots=SPOTS.filter(s=>spotMatches(s,q));
+  for(const s of spots)root.append(rowButton(s[lang],t("recommendedStop")+": "+s.ids.map(stopName).join(" / "),"›",()=>selectSpot(s)));
+  for(const id of stops)root.append(rowButton(stopName(id),t("stop")+" "+id,"›",()=>chooseDest(id)));
+  if(!stops.length&&!spots.length){$("noResults").hidden=false;$("noResults").textContent=t("notFound");}
+ }
+ if(selectedSpot&&selectedSpot.ids.length>1&&!q){
+  root.append(el("div","inline-title",t("moreStops")));
+  for(const id of selectedSpot.ids)root.append(rowButton(stopName(id),t("stop"),dest?.id===id?"✓":"›",()=>chooseDest(id,selectedSpot)));
+ }
+ choiceCard("destChoice","dest",dest);
+ const c=$("destCandidates");clear(c);for(const v of importChoices)c.append(rowButton(stopName(v.id),t("distance"),dm(v.m),()=>chooseDest(v.id,null,"import")));
+}
+function selectSpot(s){chooseDest(s.ids[0],s,"spot")}
+function renderBrowse(){
+ const q=$("destInput").value.trim();$("destBrowse").hidden=!!q;
+ const pills=$("categoryPills");clear(pills);
+ for(const key of ["all","sight","hotel","shopping","public","stops"]){
+  const b=el("button","pill"+(category===key?" active":""),t(key));b.type="button";b.setAttribute("aria-pressed",String(category===key));b.addEventListener("click",()=>{category=key;renderBrowse()});pills.append(b);
+ }
+ $("browseTitle").textContent=category==="all"?t("favorites"):t(category);
+ const root=$("spots");clear(root);
+ if(category==="stops"){for(const id of allStops)root.append(rowButton(stopName(id),t("stop")+" "+id,"›",()=>chooseDest(id)))}
+ 
+ else{
+  const spots=category==="all"?SPOTS.slice(0,8):SPOTS.filter(s=>s.cat===category);
+  for(const s of spots){const b=el("button","spot");b.type="button";b.append(el("span","square",t(s.cat)),el("strong","",s[lang]),el("small","",t("recommendedStop")+": "+s.ids.map(stopName).join(" / ")));b.addEventListener("click",()=>selectSpot(s));root.append(b)}
+ }
+ const h=$("historyList");clear(h);
+ if(!q)for(const item of getHistory()){
+  const [type,id]=item.split(":");const spot=type==="place"?SPOTS.find(s=>s.key===id):null;
+  if(!spot&&!(type==="stop"&&DATA.stops[id]))continue;
+  const b=el("button","",spot?spot[lang]:stopName(id));b.type="button";b.addEventListener("click",()=>spot?selectSpot(spot):chooseDest(id));h.append(b);
+ }
+ $("historyTitle").hidden=!h.children.length;
+}
+function renderConfirm(){
+ $("confirmBtn").disabled=!(origin&&dest);
+ if(confirmed&&origin&&dest){notify("confirmResult",origin.id===dest.id?"sameStop":"confirmed",origin.id===dest.id?"warn":"success",stopName(origin.id)+" → "+stopName(dest.id))}
+ else notify("confirmResult");
+}
+function render(){renderOrigin();renderDestSearch();renderBrowse();renderConfirm();showSavedNotice()}
+function applyLanguage(){
+ document.documentElement.lang=lang;document.title=t("brand");
+ for(const n of document.querySelectorAll("[data-i18n]"))n.textContent=t(n.dataset.i18n);
+ for(const n of document.querySelectorAll("[data-placeholder]"))n.placeholder=t(n.dataset.placeholder);
+ for(const n of document.querySelectorAll("[data-aria]"))n.setAttribute("aria-label",t(n.dataset.aria));
+ for(const a of ["ja","en"]){$("lang-"+a).classList.toggle("active",lang===a);$("lang-"+a).setAttribute("aria-pressed",String(lang===a))}
+ render();
+}
+function setLanguage(v){lang=v;safeSet(STORE.lang,v);applyLanguage()}
+function onGpsResult(pos){
+ const p={lat:pos.coords.latitude,lon:pos.coords.longitude};gpsAccuracy=pos.coords.accuracy;
+ gpsChoices=nearby(p);const nearest=gpsChoices[0];chooseOrigin(nearest.id,"gps",nearest.m);
+ const key=nearest.m>=3000?"far3":nearest.m>=1000?"far1":"found";
+ rememberNotice("gps",key,nearest.m>=1000?"warn":"",t("accuracy")+": "+dm(gpsAccuracy));
+}
+function startGps(){
+ const requestId=++gpsRequestId;
+ if(!navigator.geolocation||!window.isSecureContext){rememberNotice("gps","gpsUnavailable","error");return;}
+ rememberNotice("gps","gpsLoading");
+ $("gpsBtn").disabled=true;
+ const done=()=>{$("gpsBtn").disabled=false};
+ navigator.geolocation.getCurrentPosition(pos=>{if(requestId!==gpsRequestId)return;done();onGpsResult(pos)},()=>{if(requestId!==gpsRequestId)return;done();rememberNotice("gps","gpsError","warn")},{enableHighAccuracy:true,timeout:12000,maximumAge:3000});
+}
+function showPrivacy(forGps){
+ gpsMode=forGps;
+ $("allowGps").hidden=!forGps;$("declineGps").textContent=t(forGps?"declineGps":"close");
+ $("privacyDialog").showModal();
+}
+function parseCoordinate(input){
+ let s=input.trim().normalize("NFKC"),url=null,approx=false,match;
+ try{url=new URL(s)}catch{}
+ if(url){
+  const host=url.hostname.toLowerCase();
+  if(url.protocol!=="https:"||!(/(^|\.)google\.(com|co\.jp)$/i.test(host)||host==="maps.google.com"))return null;
+  try{s=decodeURIComponent(url.href)}catch{s=url.href}
+  match=s.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+  if(!match){
+   for(const k of ["query","q","ll","destination","center"]){
+    const val=url.searchParams.get(k);
+    if(val&&(match=val.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/))){approx=k==="center";break}
+   }
+  }
+  if(!match){match=s.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);approx=!!match}
+ }else match=s.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+ if(!match)return null;const lat=Number(match[1]),lon=Number(match[2]);
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return null;
+ return {lat,lon,approx};
+}
+function doImport(kind){
+ const input=$(kind==="origin"?"originCoord":"destCoord"),p=parseCoordinate(input.value);
+ if(!p){rememberNotice(kind,"invalidCoord","error");return;}
+ const candidates=nearby(p),first=candidates[0],far=first.m>=3000?"far3":first.m>=1000?"far1":null;
+ if(kind==="origin"){gpsChoices=candidates;chooseOrigin(first.id,"import",first.m)}
+ else{importChoices=candidates;chooseDest(first.id,null,"import")}
+ input.value="";
+ const key=far|| (p.approx?"importApprox":"importOK");rememberNotice(kind,key,far||p.approx?"warn":"success",p.approx&&far?t("importApprox"):"");
+}
+$("lang-ja").onclick=()=>setLanguage("ja");$("lang-en").onclick=()=>setLanguage("en");
+$("originInput").addEventListener("input",renderOrigin);
+$("originListBtn").onclick=()=>{originShowAll=!originShowAll;renderOrigin()};
+$("destInput").addEventListener("input",()=>{renderDestSearch();renderBrowse()});
+$("gpsBtn").onclick=()=>showPrivacy(true);$("privacyBtn").onclick=()=>showPrivacy(false);
+$("allowGps").onclick=()=>{safeSet(STORE.gpsPref,"yes");$("privacyDialog").close();gpsMode=false;startGps()};
+$("declineGps").onclick=()=>{if(gpsMode)safeSet(STORE.gpsPref,"no");$("privacyDialog").close();gpsMode=false};
+$("originImportBtn").onclick=()=>doImport("origin");$("destImportBtn").onclick=()=>doImport("dest");
+$("mapSearchBtn").onclick=()=>{const q=$("mapQuery").value.trim();const url=q?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q):"https://www.google.com/maps/";window.open(url,"_blank","noopener,noreferrer")};
+$("confirmBtn").onclick=()=>{if(origin&&dest){confirmed=true;renderConfirm();$("confirmResult").scrollIntoView({block:"nearest",behavior:"smooth"})}};
+$("settingsBtn").onclick=()=>{$("settingsDialog").showModal();notify("settingsNotice")};
+$("closeSettings").onclick=()=>$("settingsDialog").close();
+$("clearHistory").onclick=()=>{safeRemove(STORE.history);renderBrowse();notify("settingsNotice","historyCleared","success")};
+$("clearAll").onclick=()=>{
+ ++gpsRequestId;$("gpsBtn").disabled=false;
+ for(const k of Object.values(STORE))safeRemove(k);
+ origin=null;dest=null;selectedSpot=null;gpsChoices=[];importChoices=[];gpsAccuracy=null;confirmed=false;category="all";originShowAll=false;lastGpsMessage=lastImportMessage=lastDestImportMessage=null;
+ for(const id of ["originInput","destInput","originCoord","destCoord","mapQuery"])$(id).value="";
+ for(const id of ["gpsNotice","originImportNotice","destImportNotice"])notify(id);
+ lang=initialLang();applyLanguage();notify("settingsNotice","allCleared","success");
+};
+applyLanguage();
+if(!safeGet(STORE.gpsPref)) showPrivacy(true);
+else if(safeGet(STORE.gpsPref)==="yes"&&navigator.permissions){navigator.permissions.query({name:"geolocation"}).then(v=>{if(v.state==="granted"&&!origin)startGps()}).catch(()=>{});}
+</script>
+</body>
+</html>
