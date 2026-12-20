@@ -63,13 +63,19 @@ dialog{border:1px solid var(--line);background:white;color:var(--ink);border-rad
 .live-tram-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .live-tram-info{flex:1;min-width:110px}.live-tram-info small{display:block}
 .live-eta{color:var(--blue);font-size:15px}.live-times{font-size:13px;font-variant-numeric:tabular-nums;font-weight:650}
+.watch-panel{border:2px solid #aac5e3;background:#f3f8fe;border-radius:12px;padding:12px;margin:12px 0;display:grid;gap:6px}
+.watch-panel .notice{margin:3px 0}.watch-head{display:flex;align-items:center;gap:9px}
+.live-tram .btn{width:100%;margin-top:5px;font-size:14px}.live-tram.watched{border:2px solid var(--blue)}
+.boarding-alert{position:fixed;z-index:10;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));background:#fef4d8;border:2px solid #df9c28;border-radius:13px;padding:13px;box-shadow:0 5px 22px #172b3c35}
+.boarding-alert strong{display:block;font-size:18px}.boarding-alert p{margin:6px 0}
+.notice-options{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px}.notice-options legend{font-weight:750;font-size:14px}.notice-options label{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}.notice-options input{width:20px;height:20px;accent-color:var(--blue)}
 </style>
 </head>
 <body>
 <header><div class="head"><div class="brand"><div class="brand-icon" aria-hidden="true">電</div><div><h1 data-i18n="brand">長崎トラムナビ</h1><small data-i18n="subBrand">NAGASAKI TRAM NAVI</small></div></div><div class="language" aria-label="Language"><button id="lang-ja" type="button">日本語</button><button id="lang-en" type="button">EN</button></div></div></header>
 <main>
 <div class="intro"><h2 data-i18n="intro">どこへ行きますか？</h2><p data-i18n="introHelp">乗車する停留場と目的地を選びましょう。</p></div>
-<div class="phase" data-i18n="phase">開発試験版 v0.3 ｜ リアルタイム接近情報</div>
+<div class="phase" data-i18n="phase">開発試験版 v0.3.1 ｜ 乗車通知</div>
 <section class="card" aria-labelledby="origin-title">
 <h3 class="section-title" id="origin-title"><span class="step">1</span><span data-i18n="origin">出発地</span></h3>
 <button id="gpsBtn" class="btn primary full" type="button" data-i18n="gps">◎ 現在地から最寄り停留場を探す</button>
@@ -111,17 +117,32 @@ dialog{border:1px solid var(--line);background:white;color:var(--ink);border-rad
 <div id="liveControls" class="actions" hidden>
 <button id="liveRefresh" class="btn" type="button" data-i18n="liveRefresh">更新</button>
 <button id="liveStop" class="btn flat" type="button" data-i18n="liveStop">取得停止</button>
+<button id="noticeSettingsBtn" class="btn flat" type="button" data-i18n="noticeSettingsLabel">通知設定</button>
 </div>
 <div id="liveOperation" class="notice" role="status" hidden></div>
 <div id="liveStatus" class="notice" role="status"></div>
+<div id="boardingWatchPanel" class="watch-panel" hidden></div>
 <div id="liveResults"></div>
 <p class="help" data-i18n="liveNote">予想時刻は日本時間です。実際の運行状況によって変動します。表示中は30秒ごとに更新し、別画面では停止します。</p>
 </section>
 </section>
 <footer class="bottom"><div class="footer-links"><button class="btn flat" id="privacyBtn" type="button" data-i18n="privacy">位置情報・プライバシー</button><button class="btn flat" id="settingsBtn" type="button" data-i18n="settings">設定</button><a href="https://www.naga-den.com/pages/9/" rel="noopener noreferrer" target="_blank" data-i18n="official">公式路線情報 ↗</a></div><span data-i18n="footer">長崎トラムナビ / 開発試験版</span></footer>
 </main>
+<div id="boardingAlert" class="boarding-alert" hidden>
+<strong id="boardingAlertText" role="alert" aria-live="assertive" aria-atomic="true"></strong>
+<p class="help" data-i18n="watchCaution">配信には時間差があります。乗車前に実際の電車の系統・行き先を確認してください。</p>
+<button id="boardingAlertClose" type="button" class="btn full" data-i18n="close">閉じる</button>
+</div>
 <dialog id="privacyDialog" aria-labelledby="privacyHeading"><h2 id="privacyHeading" data-i18n="privacyTitle">位置情報の取扱いについて</h2><p data-i18n="privacyIntro">現在地を確認し、乗車する停留場を探すために位置情報を利用します。</p><ul><li data-i18n="privacy1">取得した位置情報は端末内で処理します。</li><li data-i18n="privacy2">当サービスのサーバーに位置情報・移動履歴を送信しません。</li><li data-i18n="privacy3">位置情報は履歴として保存しません。利用者登録は不要です。</li></ul><p data-i18n="privacyExternal">Google Mapsを利用する場合、外部サービスのプライバシーポリシーが適用されます。</p><p data-i18n="privacyLive">接近情報を表示する場合は公式の接近情報APIに接続します。出発地・目的地・端末の位置情報は送信しません。</p><div class="dialog-actions"><button id="allowGps" type="button" class="btn primary full" data-i18n="allowGps" hidden>位置情報の利用に進む</button><button id="declineGps" type="button" class="btn full" data-i18n="declineGps">位置情報を使わずに進む</button></div></dialog>
-<dialog id="settingsDialog" aria-labelledby="settingsHeading"><h2 id="settingsHeading" data-i18n="settings">設定</h2><p data-i18n="settingsHelp">この端末に保存された検索履歴と言語設定を管理します。</p><div class="dialog-actions"><button id="clearHistory" type="button" class="btn full" data-i18n="clearHistory">検索履歴を削除</button><button id="clearAll" type="button" class="btn full" data-i18n="clearAll">保存データをすべて削除</button><button id="closeSettings" type="button" class="btn primary full" data-i18n="close">閉じる</button></div><div id="settingsNotice" class="notice" role="status"></div></dialog>
+<dialog id="settingsDialog" aria-labelledby="settingsHeading"><h2 id="settingsHeading" data-i18n="settings">設定</h2><p data-i18n="settingsHelp">通知方法と、この端末に保存された検索履歴・言語設定を管理します。</p>
+<fieldset class="notice-options"><legend data-i18n="noticeTitle">乗車通知の方法</legend>
+<label><input type="checkbox" id="noticeScreen"><span data-i18n="noticeScreenLabel">画面表示</span></label>
+<label><input type="checkbox" id="noticeVibration"><span data-i18n="noticeVibrationLabel">バイブレーション</span></label>
+<label><input type="checkbox" id="noticeSound"><span data-i18n="noticeSoundLabel">電子音</span></label>
+<label><input type="checkbox" id="noticeVoice"><span data-i18n="noticeVoiceLabel">音声案内</span></label>
+<p class="help" data-i18n="noticeCapability">ブラウザや端末によっては利用できない場合があります。音声は端末内の対応音声を使用します。</p>
+<button id="noticeTest" type="button" class="btn full" data-i18n="noticeTest">通知テスト</button>
+</fieldset><div class="dialog-actions"><button id="clearHistory" type="button" class="btn full" data-i18n="clearHistory">検索履歴を削除</button><button id="clearAll" type="button" class="btn full" data-i18n="clearAll">保存データをすべて削除</button><button id="closeSettings" type="button" class="btn primary full" data-i18n="close">閉じる</button></div><div id="settingsNotice" class="notice" role="status"></div></dialog>
 <script>
 "use strict";
 const DATA = {
@@ -646,7 +667,7 @@ const DICT={
     "subBrand": "NAGASAKI TRAM NAVI",
     "intro": "どこへ行きますか？",
     "introHelp": "乗車する停留場と目的地を選びましょう。",
-    "phase": "開発試験版 v0.3 ｜ リアルタイム接近情報",
+    "phase": "開発試験版 v0.3.1 ｜ 乗車通知",
     "origin": "出発地",
     "gps": "◎ 現在地から最寄り停留場を探す",
     "manualOrigin": "停留場名で選ぶ",
@@ -681,7 +702,7 @@ const DICT={
     "privacyExternal": "Google Mapsを利用する場合、外部サービスのプライバシーポリシーが適用されます。",
     "allowGps": "位置情報の利用に進む",
     "declineGps": "位置情報を使わずに進む",
-    "settingsHelp": "この端末に保存された検索履歴と言語設定を管理します。",
+    "settingsHelp": "通知方法と、この端末に保存された検索履歴・言語設定を管理します。",
     "clearHistory": "検索履歴を削除",
     "clearAll": "保存データをすべて削除",
     "close": "閉じる",
@@ -789,14 +810,38 @@ const DICT={
     "liveBoardEta": "乗車停留場 到着予想",
     "liveAlightEta": "降車停留場 到着予想",
     "vehicleNo": "車号",
-    "lowFloor": "低床車"
+    "lowFloor": "低床車",
+    "watchTitle": "乗車予定の電車",
+    "watchSelect": "この電車を乗車予定にする",
+    "watchSelected": "乗車予定に設定済み",
+    "watchCancel": "乗車予定を解除",
+    "watchHelp": "最初に乗車する電車を選ぶと、接近時と到着時に通知します。",
+    "watch_waiting": "到着待ち　到着予想：",
+    "watch_approach": "まもなく到着します（到着予想2分以内）。",
+    "watch_arrival": "配信上、乗車停留場に到着しています。",
+    "watch_passed": "配信上、乗車停留場を過ぎています。乗車できなかった場合は別の電車を選んでください。",
+    "watch_unknown": "この電車の接近状況を確認できません。次の更新をお待ちください。",
+    "watchUnavailable": "最新の接近情報を確認できません。通知を一時停止しています。",
+    "watchApproachEvent": "まもなく%tramが到着します。",
+    "watchArriveEvent": "%tramに乗車してください（到着報告）。",
+    "watchCaution": "配信には時間差があります。乗車前に実際の電車の系統・行き先を確認してください。",
+    "noticeTitle": "乗車通知の方法",
+    "noticeSettingsLabel": "通知設定",
+    "noticeScreenLabel": "画面表示",
+    "noticeVibrationLabel": "バイブレーション",
+    "noticeSoundLabel": "電子音",
+    "noticeVoiceLabel": "音声案内",
+    "noticeCapability": "ブラウザや端末によっては利用できない場合があります。非対応の項目は選択できません。音声は端末内の対応音声を使用します。画面非表示中は通知できません。",
+    "noticeTest": "通知テスト",
+    "noticeTestMessage": "通知テストです。",
+    "localVoiceUnavailable": "現在の言語で利用できる端末内音声がありません。"
   },
   "en": {
     "brand": "Nagasaki Tram Navi",
     "subBrand": "長崎トラムナビ",
     "intro": "Where are you going?",
     "introHelp": "Choose a boarding stop and your destination.",
-    "phase": "Development test v0.3 | Live tram arrivals",
+    "phase": "Development test v0.3.1 | Boarding alerts",
     "origin": "Start",
     "gps": "◎ Find a stop near my location",
     "manualOrigin": "Choose a tram stop",
@@ -831,7 +876,7 @@ const DICT={
     "privacyExternal": "When using Google Maps, the external service's privacy policy applies.",
     "allowGps": "Continue with location",
     "declineGps": "Continue without location",
-    "settingsHelp": "Manage search history and language preferences stored on this device.",
+    "settingsHelp": "Manage alert methods, search history and language preferences stored on this device.",
     "clearHistory": "Delete search history",
     "clearAll": "Delete all saved data",
     "close": "Close",
@@ -939,10 +984,34 @@ const DICT={
     "liveBoardEta": "Boarding stop ETA",
     "liveAlightEta": "Alighting stop ETA",
     "vehicleNo": "Car No.",
-    "lowFloor": "Low-floor"
+    "lowFloor": "Low-floor",
+    "watchTitle": "Planned boarding tram",
+    "watchSelect": "Choose this tram to board",
+    "watchSelected": "Planned tram selected",
+    "watchCancel": "Clear planned tram",
+    "watchHelp": "Choose your first tram to receive approach and arrival alerts.",
+    "watch_waiting": "Waiting · Boarding ETA:",
+    "watch_approach": "Approaching (estimated within 2 minutes).",
+    "watch_arrival": "Reported at the boarding stop.",
+    "watch_passed": "Reported past the boarding stop. If you did not board, choose another tram.",
+    "watch_unknown": "This tram's approach status cannot be confirmed. Please wait for the next update.",
+    "watchUnavailable": "Live information is unavailable. Alerts are paused.",
+    "watchApproachEvent": "%tram is arriving soon.",
+    "watchArriveEvent": "Board the %tram tram (arrival reported).",
+    "watchCaution": "Live data may be delayed. Check the actual tram's line and destination before boarding.",
+    "noticeTitle": "Boarding alert methods",
+    "noticeSettingsLabel": "Alert settings",
+    "noticeScreenLabel": "On-screen message",
+    "noticeVibrationLabel": "Vibration",
+    "noticeSoundLabel": "Beep",
+    "noticeVoiceLabel": "Voice guidance",
+    "noticeCapability": "Some methods may not work on all devices or browsers. Unsupported controls are disabled. Voice uses available on-device voices. Alerts are unavailable while the page is hidden.",
+    "noticeTest": "Test alerts",
+    "noticeTestMessage": "This is an alert test.",
+    "localVoiceUnavailable": "No on-device voice is available for the current language."
   }
 };
-const STORE={lang:"nagasakiTramNavi.lang",history:"nagasakiTramNavi.history",gpsPref:"nagasakiTramNavi.gpsPref",routePref:"nagasakiTramNavi.routePref"};
+const STORE={lang:"nagasakiTramNavi.lang",history:"nagasakiTramNavi.history",gpsPref:"nagasakiTramNavi.gpsPref",routePref:"nagasakiTramNavi.routePref",noticePrefs:"nagasakiTramNavi.noticePrefs"};
 const $=id=>document.getElementById(id);
 const safeGet=k=>{try{return localStorage.getItem(k)}catch{return null}};
 const safeSet=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
@@ -1550,7 +1619,7 @@ function cancelLiveRequest(){
  liveRequest=null;liveBusy=false;
 }
 function stopLive(){
- cancelLiveRequest();liveActive=false;liveSnapshot=null;liveMessage=null;liveError=false;liveMessageError=false;
+ cancelLiveRequest();liveActive=false;liveSnapshot=null;liveMessage=null;liveError=false;liveMessageError=false;clearBoardingWatch();
 }
 function scheduleLive(){
  clearTimeout(liveTimer);liveTimer=null;
@@ -1571,6 +1640,7 @@ async function refreshLive(){
   liveError=location.status!=="fulfilled";liveMessageError=message.status!=="fulfilled";
   liveSnapshot=liveError?null:location.value;
   liveMessage=liveMessageError?null:message.value;
+  updateBoardingWatch();
  }finally{
   clearTimeout(timeout);
   if(generation===liveGeneration){
@@ -1582,7 +1652,7 @@ function startLive(){
  if(!selectedJourney()?.rides)return;
  stopLive();liveActive=true;renderLivePanel();refreshLive();
 }
-function liveTramCard(candidate,now){
+function liveTramCard(candidate,now,allowWatch=false){
  const {train,service,arrival,alight,atBoard}=candidate;
  const card=el("div","live-tram"),top=el("div","live-tram-head"),destination=lang==="ja"?train.destination_name_ja:train.destination_name_en;
  const info=el("div","live-tram-info");
@@ -1595,17 +1665,24 @@ function liveTramCard(candidate,now){
  card.append(el("small","help",t("livePosition")+": "+position));
  card.append(el("div","live-times",t("liveBoardEta")+": "+(arrival===null?"—":jstClock(arrival))+"　"+t("liveAlightEta")+": "+jstClock(alight)));
  card.append(el("small","help",t("alight")+": "+stopName(service.to)));
+ if(allowWatch){
+  const key=watchCandidateKey(candidate),selected=boardingWatch?.key===key;
+  if(selected)card.className+=" watched";
+  const b=el("button","btn "+(selected?"route-current":"primary"),t(selected?"watchSelected":"watchSelect"));
+  b.type="button";b.disabled=selected;b.onclick=()=>chooseBoardingWatch(key);card.append(b);
+ }
  return card;
 }
 function renderLivePanel(){
  const route=confirmed?selectedJourney():null,root=$("liveSection");
  root.hidden=!route?.rides;
- if(!route?.rides)return;
+ if(!route?.rides){renderBoardingAlert();return;}
  $("liveStart").hidden=liveActive;$("liveControls").hidden=!liveActive;
  $("liveRefresh").disabled=liveBusy;
  const list=$("liveResults");clear(list);
  $("liveStatus").className="notice";$("liveStatus").textContent="";
  $("liveOperation").hidden=true;$("liveOperation").textContent="";
+ renderBoardingWatch();
  if(!liveActive)return;
  const now=Date.now(),fresh=liveFresh(liveSnapshot,now);
  if(liveMessage&&!liveMessageError){
@@ -1627,18 +1704,213 @@ function renderLivePanel(){
   const section=el("div","live-leg");
   section.append(el("strong","",(++index===1?t("liveFirstRide"):t("liveTransferRide")+" "+(index-1))+" · "+stopName(step.from)));
   if(index>1)section.append(el("p","help",t("liveTransferCaution")));
+  else section.append(el("p","help",t("watchHelp")));
   const candidates=approachingTrams(step,liveSnapshot,now);
-  if(candidates.length)for(const candidate of candidates)section.append(liveTramCard(candidate,now));
+  if(candidates.length)for(const candidate of candidates)section.append(liveTramCard(candidate,now,index===1));
   else section.append(el("p","notice",t("liveNoTrams")));
   list.append(section);
  }
 }
+// Boarding notifications are tied to one explicitly selected vehicle and service.
+// No background push, inferred arrival, or automatic boarding confirmation.
+const BOARD_APPROACH_MS=120000;
+const NOTICE_DEFAULTS={screen:true,vibration:true,sound:false,voice:false};
+const NOTICE_FIELDS={screen:"noticeScreen",vibration:"noticeVibration",sound:"noticeSound",voice:"noticeVoice"};
+let noticePrefs=loadNoticePrefs(),boardingWatch=null,boardingAlertKind=null,audioContext=null,noticeSpeech=null,noticeAudioReady=null,noticeMediaEpoch=0;
+function loadNoticePrefs(){
+ const prefs={...NOTICE_DEFAULTS};
+ try{
+  const saved=JSON.parse(safeGet(STORE.noticePrefs)||"null");
+  for(const k of Object.keys(prefs))if(typeof saved?.[k]==="boolean")prefs[k]=saved[k];
+ }catch{}
+ return prefs;
+}
+function supportedNotice(k){
+ if(k==="vibration")return typeof navigator.vibrate==="function";
+ if(k==="sound")return typeof (window.AudioContext||window.webkitAudioContext)==="function";
+ if(k==="voice")return !!window.speechSynthesis&&typeof window.SpeechSynthesisUtterance==="function";
+ return true;
+}
+function renderNoticeSettings(){
+ for(const [k,id] of Object.entries(NOTICE_FIELDS)){
+  const input=$(id);input.checked=noticePrefs[k];input.disabled=!supportedNotice(k);
+ }
+}
+function primeNoticeAudio(){
+ if(!noticePrefs.sound||!supportedNotice("sound"))return;
+ try{
+  if(!audioContext||audioContext.state==="closed"){
+   const Audio=window.AudioContext||window.webkitAudioContext;
+   audioContext=new Audio();
+  }
+  if(audioContext.state!=="running")noticeAudioReady=Promise.resolve(audioContext.resume()).catch(()=>{});
+ }catch{}
+}
+function playNoticeBeep(kind,epoch=noticeMediaEpoch,canWait=true){
+ if(!noticePrefs.sound||document.hidden||epoch!==noticeMediaEpoch)return;
+ if(audioContext?.state!=="running"){
+  if(canWait&&noticeAudioReady)noticeAudioReady.then(()=>playNoticeBeep(kind,epoch,false));
+  return;
+ }
+ try{
+  const start=audioContext.currentTime;
+  for(let i=0;i<(kind==="arrival"?2:1);i++){
+   const osc=audioContext.createOscillator(),gain=audioContext.createGain(),at=start+i*.23;
+   osc.type="sine";osc.frequency.value=kind==="arrival"?1040:780;
+   gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(.16,at+.025);
+   gain.gain.exponentialRampToValueAtTime(.001,at+.16);
+   osc.connect(gain);gain.connect(audioContext.destination);osc.start(at);osc.stop(at+.18);
+  }
+ }catch{}
+}
+function localNoticeVoice(){
+ if(!supportedNotice("voice"))return null;
+ try{
+  const prefix=lang==="ja"?"ja":"en";
+  return window.speechSynthesis.getVoices().find(v=>v.localService===true&&v.lang.toLowerCase().split(/[-_]/)[0]===prefix)||null;
+ }catch{return null}
+}
+function cancelNoticeSpeech(){
+ if(noticeSpeech){
+  try{window.speechSynthesis.cancel()}catch{}
+  noticeSpeech=null;
+ }
+}
+function silenceNotice(){
+ ++noticeMediaEpoch;cancelNoticeSpeech();
+ if(supportedNotice("vibration"))try{navigator.vibrate(0)}catch{}
+}
+function playNoticeMedia(kind,message){
+ if(document.hidden)return;
+ if(noticePrefs.vibration&&supportedNotice("vibration"))try{navigator.vibrate(kind==="arrival"?[150,100,150]:180)}catch{}
+ playNoticeBeep(kind);
+ if(noticePrefs.voice){
+  const voice=localNoticeVoice();
+  if(voice)try{
+   cancelNoticeSpeech();
+   const speech=new window.SpeechSynthesisUtterance(message);speech.lang=voice.lang;speech.voice=voice;
+   noticeSpeech=speech;speech.onend=speech.onerror=()=>{if(noticeSpeech===speech)noticeSpeech=null};
+   window.speechSynthesis.speak(speech);
+  }catch{}
+ }
+}
+function onNoticeSetting(k){
+ noticePrefs[k]=$(NOTICE_FIELDS[k]).checked;
+ safeSet(STORE.noticePrefs,JSON.stringify(noticePrefs));
+ if(k==="sound"&&noticePrefs.sound)primeNoticeAudio();
+ if(k==="screen"&&!noticePrefs.screen)boardingAlertKind=null;
+ if(k==="voice"&&!noticePrefs.voice)cancelNoticeSpeech();
+ if(k==="vibration"&&!noticePrefs.vibration&&supportedNotice("vibration"))try{navigator.vibrate(0)}catch{}
+ renderNoticeSettings();renderBoardingAlert();
+}
+function watchTramName(w){
+ const destination=(lang==="ja"?w.destinationJa:w.destinationEn)||stopName(w.service.terminal);
+ const line=lang==="ja"?w.service.line+"号系統":"Line "+w.service.line;
+ return line+" "+destination+t("boundSuffix");
+}
+function watchNoticeText(kind){
+ const w=boardingWatch;
+ if(!w)return "";
+ return t(kind==="arrival"?"watchArriveEvent":"watchApproachEvent").replace("%tram",watchTramName(w));
+}
+function renderBoardingAlert(){
+ const root=$("boardingAlert"),w=boardingWatch;
+ const valid=liveActive&&w&&noticePrefs.screen&&boardingAlertKind===w.phase&&
+  (w.phase==="approach"||w.phase==="arrival")&&!document.hidden&&liveFresh(liveSnapshot)&&!liveMessage?.notOperating&&!liveError;
+ root.hidden=!valid;
+ const text=valid?watchNoticeText(boardingAlertKind):"";
+ if($("boardingAlertText").textContent!==text)$("boardingAlertText").textContent=text;
+}
+function clearBoardingWatch(){
+ if(boardingWatch||boardingAlertKind)silenceNotice();
+ boardingWatch=null;boardingAlertKind=null;renderBoardingAlert();
+}
+function watchCandidateKey(c){
+ return String(c.train.train_no)+":"+c.service.line+":"+c.service.direction+":"+c.service.from+":"+c.service.to;
+}
+function firstLiveRide(){return selectedJourney()?.steps.find(s=>s.type==="ride")||null}
+function chooseBoardingWatch(key){
+ const now=Date.now(),step=firstLiveRide();
+ if(!liveActive||document.hidden||liveMessage?.notOperating||!step||!liveFresh(liveSnapshot,now))return;
+ // Validate the latest snapshot again in case an update completed after the button was drawn.
+ const candidate=approachingTrams(step,liveSnapshot,now).find(c=>watchCandidateKey(c)===key);
+ if(!candidate||boardingWatch?.key===key)return;
+ clearBoardingWatch();primeNoticeAudio();
+ boardingWatch={key,routeKey:selectedRouteKey,trainId:String(candidate.train.train_no),service:candidate.service,
+  destinationJa:candidate.train.destination_name_ja||"",destinationEn:candidate.train.destination_name_en||"",
+  phase:"waiting",arrival:null,notified:{approach:false,arrival:false},lastStamp:null};
+ updateBoardingWatch(now);renderLivePanel();
+}
+function watchPassed(train,w){
+ if(String(train.train_no)!==w.trainId||String(train.course)!==w.service.line)return false;
+ const pattern=SERVICE_PATTERNS.find(p=>p.line===w.service.line&&p.direction===w.service.direction);
+ if(!pattern)return false;
+ const ix=pattern.stations.indexOf(String(train.station_no)),board=pattern.stations.indexOf(w.service.from),end=pattern.stations.indexOf(w.service.to);
+ if(board<0||end<=board||!pattern.stations.slice(end).some(id=>terminalMatches(train,id)))return false;
+ // Same stop number with two different stop names means the reported car is between stops.
+ return ix>board||(ix===board&&!!train.station_name_former&&!!train.station_name_latter&&train.station_name_former!==train.station_name_latter);
+}
+function updateBoardingWatch(now=Date.now()){
+ const w=boardingWatch;
+ if(!w||w.routeKey!==selectedRouteKey||document.hidden)return;
+ if(!liveFresh(liveSnapshot,now)||liveError||liveMessage?.notOperating){if(boardingAlertKind||noticeSpeech)silenceNotice();boardingAlertKind=null;return;}
+ if(w.lastStamp!==null&&liveSnapshot.stamp<=w.lastStamp)return;
+ w.lastStamp=liveSnapshot.stamp;
+ const same=liveSnapshot.trains.filter(train=>String(train.train_no)===w.trainId);
+ const candidates=same.map(train=>liveCandidate(train,w.service,liveSnapshot,now)).filter(Boolean);
+ const candidate=candidates.find(c=>c.atBoard)||candidates.sort((a,b)=>a.rank-b.rank)[0];
+ let phase="unknown",arrival=null;
+ if(w.phase==="passed")phase="passed";
+ else if(candidate){
+  w.destinationJa=candidate.train.destination_name_ja||w.destinationJa;w.destinationEn=candidate.train.destination_name_en||w.destinationEn;
+  arrival=candidate.arrival;
+  if(candidate.atBoard)phase="arrival";
+  else if(w.notified.arrival)phase="unknown"; // Never announce a repeated approach after observed arrival.
+  else phase=arrival-now<=BOARD_APPROACH_MS?"approach":"waiting";
+ }else if(same.some(train=>watchPassed(train,w)))phase="passed";
+ if(phase!==w.phase){boardingAlertKind=null;silenceNotice();}
+ w.phase=phase;w.arrival=arrival;
+ // Arrival can occur without an earlier approach observation; never fabricate a missed event.
+ if((phase==="approach"||phase==="arrival")&&!w.notified[phase]){
+  w.notified[phase]=true;
+  boardingAlertKind=noticePrefs.screen?phase:null;
+  playNoticeMedia(phase,watchNoticeText(phase));
+ }
+}
+function renderBoardingWatch(){
+ const w=boardingWatch,root=$("boardingWatchPanel");clear(root);
+ root.hidden=!liveActive||!w;
+ if(root.hidden){renderBoardingAlert();return;}
+ const title=el("div","watch-head");title.append(lineBadge(w.service.line),el("strong","",t("watchTitle")+" · "+t("vehicleNo")+" "+w.trainId));
+ root.append(title,el("strong","",watchTramName(w)),el("p","help",t("board")+": "+stopName(w.service.from)+"　"+t("alight")+": "+stopName(w.service.to)));
+ let key="watch_"+w.phase;
+ if(document.hidden)key="livePaused";
+ else if(liveMessage?.notOperating)key="liveNotOperating";
+ else if(liveError||!liveFresh(liveSnapshot))key="watchUnavailable";
+ const label=t(key)+(key==="watch_waiting"&&w.arrival!==null?" "+jstClock(w.arrival)+" (JST)":"");
+ root.append(el("div","notice "+(key==="watch_arrival"?"success":key==="watch_approach"||key==="watch_passed"?"warn":""),label));
+ root.append(el("p","help",t("watchCaution")));
+ const button=el("button","btn flat",t("watchCancel"));button.type="button";button.onclick=()=>{clearBoardingWatch();renderLivePanel()};
+ root.append(button);renderBoardingAlert();
+}
+function testNotice(){
+ primeNoticeAudio();
+ const text=t("noticeTestMessage");
+ playNoticeMedia("arrival",text);
+ const hint=noticePrefs.voice&&!localNoticeVoice()?" "+t("localVoiceUnavailable"):"";
+ notify("settingsNotice","noticeTestMessage","success",hint);
+}
+
+for(const [key,id] of Object.entries(NOTICE_FIELDS))$(id).addEventListener("change",()=>onNoticeSetting(key));
+$("noticeTest").onclick=testNotice;
+$("boardingAlertClose").onclick=()=>{boardingAlertKind=null;renderBoardingAlert()};
+renderNoticeSettings();
 $("liveStart").onclick=startLive;
 $("liveRefresh").onclick=refreshLive;
 $("liveStop").onclick=()=>{stopLive();renderLivePanel()};
 document.addEventListener("visibilitychange",()=>{
  if(!liveActive)return;
- if(document.hidden){cancelLiveRequest();liveSnapshot=null;liveMessage=null;renderLivePanel();}
+ if(document.hidden){cancelLiveRequest();liveSnapshot=null;liveMessage=null;boardingAlertKind=null;silenceNotice();renderLivePanel();}
  else refreshLive();
 });
 window.addEventListener("pagehide",()=>stopLive());
@@ -1662,12 +1934,13 @@ $("confirmBtn").onclick=()=>{
  const target=$("routeSection").hidden?$("confirmResult"):$("routeHeading");
  target.scrollIntoView({block:"start",behavior:"smooth"});
 };
-$("settingsBtn").onclick=()=>{$("settingsDialog").showModal();notify("settingsNotice")};
+$("settingsBtn").onclick=$("noticeSettingsBtn").onclick=()=>{renderNoticeSettings();$("settingsDialog").showModal();notify("settingsNotice")};
 $("closeSettings").onclick=()=>$("settingsDialog").close();
 $("clearHistory").onclick=()=>{safeRemove(STORE.history);renderBrowse();notify("settingsNotice","historyCleared","success")};
 $("clearAll").onclick=()=>{
  ++gpsRequestId;$("gpsBtn").disabled=false;
  for(const k of Object.values(STORE))safeRemove(k);
+ noticePrefs={...NOTICE_DEFAULTS};renderNoticeSettings();
  origin=null;dest=null;selectedSpot=null;gpsChoices=[];importChoices=[];gpsAccuracy=null;resetRoutes();routePreference="balanced";category="all";lastGpsMessage=lastImportMessage=lastDestImportMessage=null;
  for(const id of ["originInput","destInput","originCoord","destCoord","mapQuery"])$(id).value="";
  for(const id of ["gpsNotice","originImportNotice","destImportNotice"])notify(id);
