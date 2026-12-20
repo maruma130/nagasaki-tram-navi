@@ -52,13 +52,18 @@ dialog{border:1px solid var(--line);background:white;color:var(--ink);border-rad
 .transfer-walk{padding:12px;border:1px dashed #c7baa1;background:#fffbf2;border-radius:10px}
 .transfer-walk p{margin:5px 0;font-size:13px}
 .btn.route-current:disabled{background:#e6effb;border-color:#c5d8ef;color:#24558d}
+.ride-head.route-service-options{display:grid;gap:7px;align-items:stretch}
+.ride-choice{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ride-choice strong{flex:1;min-width:110px}
+.ride-choice .route-number{flex-shrink:0}
+.ride-choice .service-alight{flex-basis:100%;padding-left:42px}
 </style>
 </head>
 <body>
 <header><div class="head"><div class="brand"><div class="brand-icon" aria-hidden="true">電</div><div><h1 data-i18n="brand">長崎トラムナビ</h1><small data-i18n="subBrand">NAGASAKI TRAM NAVI</small></div></div><div class="language" aria-label="Language"><button id="lang-ja" type="button">日本語</button><button id="lang-en" type="button">EN</button></div></div></header>
 <main>
 <div class="intro"><h2 data-i18n="intro">どこへ行きますか？</h2><p data-i18n="introHelp">乗車する停留場と目的地を選びましょう。</p></div>
-<div class="phase" data-i18n="phase">開発試験版 v0.2.3 ｜ 経路検索</div>
+<div class="phase" data-i18n="phase">開発試験版 v0.2.5 ｜ 経路検索</div>
 <section class="card" aria-labelledby="origin-title">
 <h3 class="section-title" id="origin-title"><span class="step">1</span><span data-i18n="origin">出発地</span></h3>
 <button id="gpsBtn" class="btn primary full" type="button" data-i18n="gps">◎ 現在地から最寄り停留場を探す</button>
@@ -622,7 +627,7 @@ const DICT={
     "subBrand": "NAGASAKI TRAM NAVI",
     "intro": "どこへ行きますか？",
     "introHelp": "乗車する停留場と目的地を選びましょう。",
-    "phase": "開発試験版 v0.2.3 ｜ 経路検索",
+    "phase": "開発試験版 v0.2.5 ｜ 経路検索",
     "origin": "出発地",
     "gps": "◎ 現在地から最寄り停留場を探す",
     "manualOrigin": "停留場名で選ぶ",
@@ -734,14 +739,19 @@ const DICT={
     "meganeStopWalkLink": "Google Mapsでめがね橋停留場への徒歩経路を確認 ↗",
     "showaStartWalk": "昭和町通から乗車停留場まで徒歩",
     "showaEndWalk": "降車後：昭和町通まで徒歩",
-    "showaNoTram": "近隣の停留場へは徒歩で移動してください。"
+    "showaNoTram": "近隣の停留場へは徒歩で移動してください。",
+    "eitherService": "どちらの系統でも乗車できます。",
+    "eitherServiceLabel": "乗車できる系統",
+    "cityHallCombined": "市役所（3・5号系統）",
+    "cityHallEither": "3号系統・5号系統のどちらでも行けます。乗車した系統の市役所で降車してください。降車する乗り場は異なります。",
+    "cityHallChoosePlatform": "系統別の停留場を指定する場合"
   },
   "en": {
     "brand": "Nagasaki Tram Navi",
     "subBrand": "長崎トラムナビ",
     "intro": "Where are you going?",
     "introHelp": "Choose a boarding stop and your destination.",
-    "phase": "Development test v0.2.3 | Route search",
+    "phase": "Development test v0.2.5 | Route search",
     "origin": "Start",
     "gps": "◎ Find a stop near my location",
     "manualOrigin": "Choose a tram stop",
@@ -853,7 +863,12 @@ const DICT={
     "meganeStopWalkLink": "Walking directions to Meganebashi Bridge tram stop in Google Maps ↗",
     "showaStartWalk": "Walk from Showamachi-dori to the boarding stop",
     "showaEndWalk": "After alighting: Walk to Showamachi-dori",
-    "showaNoTram": "Walk to the nearby stop."
+    "showaNoTram": "Walk to the nearby stop.",
+    "eitherService": "You can board either line.",
+    "eitherServiceLabel": "Eligible tram lines",
+    "cityHallCombined": "City Hall (Lines 3 & 5)",
+    "cityHallEither": "Either Line 3 or Line 5 reaches City Hall. Alight at the City Hall stop for the line you board; the platforms differ.",
+    "cityHallChoosePlatform": "To specify a line-specific stop"
   }
 };
 const STORE={lang:"nagasakiTramNavi.lang",history:"nagasakiTramNavi.history",gpsPref:"nagasakiTramNavi.gpsPref",routePref:"nagasakiTramNavi.routePref"};
@@ -914,7 +929,12 @@ function useMeganePolicy(spot=selectedSpot){
 function useMeganeStopPolicy(){
  return !!(dest&&dest.nominalId==="37"&&!useMeganePolicy()&&meganeCorridor());
 }
-function spotStopIds(spot){return useMeganePolicy(spot)?["45"]:spot.ids}
+// City Hall is one destination facility with separate boarding/alighting locations.
+const EAST_SHARED_STOPS=["43","41","40","39"];
+function cityHallCorridor(){return !!(origin&&EAST_SHARED_STOPS.includes(origin.id));}
+function useCityHallPolicy(){return !!(dest?.source==="spot"&&selectedSpot?.key==="cityhall"&&cityHallCorridor());}
+function spotStopIds(spot){return useMeganePolicy(spot)?["45"]:spot.key==="cityhall"&&cityHallCorridor()?["45","38"]:spot.ids}
+function destinationLabel(){return useCityHallPolicy()?t("cityHallCombined"):stopName(dest.id)}
 function syncDestinationPolicy(){
  if(dest)dest.id=useMeganePolicy()?"45":dest.nominalId;
 }
@@ -925,11 +945,12 @@ function chooseDest(id,spot=null,source="manual"){
 }
 function choiceCard(id,kind,choice){
  const root=$(id);clear(root);if(!choice)return;
- const content=el("div");content.append(el("small","",t(kind==="origin"?"originSelected":"destSelected")));content.append(el("strong","",stopName(choice.id)));
+ const content=el("div");content.append(el("small","",t(kind==="origin"?"originSelected":"destSelected")));content.append(el("strong","",kind==="dest"?destinationLabel():stopName(choice.id)));
  if(kind==="origin"&&choice.m!==null&&choice.m!==undefined)content.append(el("small","",t("distance")+" "+dm(choice.m)));
  if(kind==="dest"&&selectedSpot)content.append(el("small","",selectedSpot[lang]));
  if(kind==="dest"&&useMeganePolicy())content.append(el("small","",t("meganeDirect")));
  if(kind==="dest"&&useMeganeStopPolicy())content.append(el("small","",t("meganeStopVia")));
+ if(kind==="dest"&&useCityHallPolicy())content.append(el("small","",t("cityHallEither")));
  if(kind==="dest"&&choice.source==="import")content.append(el("small","",t("imported")));
  const b=el("button","btn flat",t("change"));b.type="button";b.addEventListener("click",()=>clearSelection(kind));root.append(content,b);
 }
@@ -958,8 +979,8 @@ function renderDestSearch(){
   if(!stops.length&&!spots.length){$("noResults").hidden=false;$("noResults").textContent=t("notFound");}
  }
  if(selectedSpot&&selectedSpot.ids.length>1&&!q){
-  root.append(el("div","inline-title",t("moreStops")));
-  for(const id of selectedSpot.ids)root.append(rowButton(stopName(id),t("stop"),dest?.id===id?"✓":"›",()=>chooseDest(id,selectedSpot)));
+  root.append(el("div","inline-title",t(useCityHallPolicy()?"cityHallChoosePlatform":"moreStops")));
+  for(const id of selectedSpot.ids)root.append(rowButton(stopName(id),t("stop"),dest?.id===id&&!useCityHallPolicy()?"✓":"›",()=>chooseDest(id,selectedSpot)));
  }
  choiceCard("destChoice","dest",dest);
  const c=$("destCandidates");clear(c);for(const v of importChoices)c.append(rowButton(stopName(v.id),t("distance"),dm(v.m),()=>chooseDest(v.id,null,"import")));
@@ -1012,6 +1033,29 @@ for(const item of DATA.walkingInterchanges){
  const [a,b]=item.stationIds;
  WALK_PEER.set(a,b);WALK_PEER.set(b,a);
 }
+function serviceDescriptor(step){
+ return {line:step.line,direction:step.direction,terminal:step.terminal,from:step.from,to:step.to,stops:[...step.stops],minutes:step.minutes};
+}
+function servicesForRide(step){
+ if(step.serviceOptions?.length)return step.serviceOptions;
+ return [serviceDescriptor(step)];
+}
+function serviceSignature(step){return servicesForRide(step).map(s=>s.line+":"+s.direction).join("+");}
+function expandEquivalentServices(step){
+ if(step.type!=="ride"||!["1","3","5"].includes(step.line))return step;
+ // Identical boarding/alighting stops, stop order and reference riding time.
+ // Direction codes are line-specific: Lines 3 and 5 are numbered in opposite directions.
+ const equivalent=(BOARDABLE.get(step.from)||[]).filter(s=>
+  ["1","3","5"].includes(s.line)&&s.to===step.to&&s.minutes===step.minutes&&
+  s.stops.length===step.stops.length&&s.stops.every((id,i)=>id===step.stops[i])
+ );
+ const byLine=new Map(equivalent.map(s=>[s.line,s]));
+ const lines=byLine.has("1")&&byLine.has("3")?["1","3"]:byLine.has("3")&&byLine.has("5")?["3","5"]:null;
+ if(!lines||!lines.includes(step.line))return step;
+ const serviceOptions=lines.map(line=>serviceDescriptor(byLine.get(line)));
+ const first=serviceOptions[0];
+ return {...step,line:first.line,direction:first.direction,terminal:first.terminal,serviceOptions};
+}
 function summarizeJourney(steps){
  const rides=steps.filter(s=>s.type==="ride"),walks=steps.filter(s=>s.type==="walk");
  return {
@@ -1019,8 +1063,8 @@ function summarizeJourney(steps){
   minutes:rides.reduce((sum,s)=>sum+s.minutes,0),
   walkMetres:walks.reduce((sum,s)=>sum+s.distanceM,0),walks:walks.length,
   stopCount:rides.reduce((sum,s)=>sum+s.stops.length-1,0),
-  key:steps.map(s=>s.type==="ride"?s.line+":"+s.direction+":"+s.from+":"+s.to:"W:"+s.from+":"+s.to).join("|"),
-  signature:steps.map(s=>s.type==="ride"?s.line+":"+s.direction:"W:"+s.from+":"+s.to).join("|")
+  key:steps.map(s=>s.type==="ride"?serviceSignature(s)+":"+s.from+":"+s.to:"W:"+s.from+":"+s.to).join("|"),
+  signature:steps.map(s=>s.type==="ride"?serviceSignature(s):"W:"+s.from+":"+s.to).join("|")
  };
 }
 function computeJourneys(from,to){
@@ -1097,7 +1141,12 @@ function bestJourneys(from,to,pref="balanced"){
   if(j.transfers>0&&directMinutes<=j.minutes)return false;
   return true;
  });
- const sorted=reasonable.sort((a,b)=>compareJourneys(a,b,pref));
+ const grouped=new Map();
+ for(const candidate of reasonable){
+  const normalized=summarizeJourney(candidate.steps.map(expandEquivalentServices));
+  if(!grouped.has(normalized.key))grouped.set(normalized.key,normalized);
+ }
+ const sorted=[...grouped.values()].sort((a,b)=>compareJourneys(a,b,pref));
  const seen=new Set(),out=[];
  if(!sorted.length)return out;
  if(sorted[0].rides===0)return [sorted[0]];
@@ -1134,6 +1183,14 @@ function showaJourneys(from,to,pref){
 }
 function journeyResults(pref){
  if(!origin||!dest)return [];
+ if(useCityHallPolicy()){
+  const legs=BOARDABLE.get(origin.id)||[];
+  const line3=legs.find(s=>s.line==="3"&&s.to==="45"&&s.direction==="reverse");
+  const line5=legs.find(s=>s.line==="5"&&s.to==="38"&&s.direction==="forward");
+  if(line3&&line5&&line3.minutes===line5.minutes&&line3.stops.slice(0,-1).join(",")===line5.stops.slice(0,-1).join(",")){
+   return [summarizeJourney([{...line3,serviceOptions:[serviceDescriptor(line3),serviceDescriptor(line5)]}])];
+  }
+ }
  if(!useMeganePolicy()&&!useMeganeStopPolicy()){
   if(origin.id==="13A"||dest.id==="13A")return showaJourneys(origin.id,dest.id,pref);
   return bestJourneys(origin.id,dest.id,pref);
@@ -1178,18 +1235,32 @@ function mapDirections(from,to){
  return "https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(a.lat+","+a.lon)+"&destination="+encodeURIComponent(b.lat+","+b.lon)+"&travelmode=walking";
 }
 function rideCard(step){
- const root=el("div","ride-segment"),head=el("div","ride-head");
- const desc=el("div");
- desc.append(el("strong","",stopName(step.terminal)+t("boundSuffix")));
- desc.append(el("small","help",t("referenceRide")+" "+step.minutes+t("minutesUnit")));
- head.append(lineBadge(step.line),desc);
+ const root=el("div","ride-segment"),head=el("div","ride-head route-service-options");
+ const services=servicesForRide(step);
+ const separateAlighting=services.some(s=>s.to!==step.to);
+ const alightingName=separateAlighting?services.map(s=>stopName(s.to)).join(" / "):stopName(step.to);
+ if(services.length>1)head.append(el("small","help",t("eitherServiceLabel")));
+ if(!separateAlighting&&services.every(s=>s.terminal===services[0].terminal)){
+  const row=el("div","ride-choice");
+  for(const service of services)row.append(lineBadge(service.line));
+  row.append(el("strong","",stopName(services[0].terminal)+t("boundSuffix")));head.append(row);
+ }else{
+  for(const service of services){
+   const row=el("div","ride-choice");
+   row.append(lineBadge(service.line),el("strong","",stopName(service.terminal)+t("boundSuffix")));
+   if(separateAlighting)row.append(el("small","help service-alight",t("alight")+": "+stopName(service.to)));
+   head.append(row);
+  }
+ }
+ if(services.length>1)head.append(el("small","help",t("eitherService")));
+ head.append(el("small","help",t("referenceRide")+" "+step.minutes+t("minutesUnit")));
  const timeline=el("div","ride-timeline");
  const from=el("div","ride-station");from.append(el("span","station-dot start"),el("span","station-name",stopName(step.from)),el("span","station-label",t("board")));
- const to=el("div","ride-station");to.append(el("span","station-dot end"),el("span","station-name",stopName(step.to)),el("span","station-label",t("alight")));
+ const to=el("div","ride-station");to.append(el("span","station-dot end"),el("span","station-name",alightingName),el("span","station-label",t("alight")));
  const stops=el("details","stops-summary");
  const summary=el("summary","",t("stopsEnRoute")+" "+(step.stops.length-1)+t("stopCountUnit"));
  const list=el("ol","stop-sequence");
- for(const id of step.stops)list.append(el("li","",stopName(id)));
+ for(const [i,id] of step.stops.entries())list.append(el("li","",i===step.stops.length-1?alightingName:stopName(id)));
  stops.append(summary,list);
  timeline.append(from,stops,to);root.append(head,timeline);
  return root;
@@ -1250,11 +1321,12 @@ function renderConfirm(){
  const show=confirmed&&origin&&dest;
  $("routeSection").hidden=!show;
  if(!show){notify("confirmResult");return;}
- $("routeHeading").textContent=stopName(origin.id)+" → "+stopName(dest.id)+(useMeganePolicy()?" → "+selectedSpot[lang]:"");
+ $("routeHeading").textContent=stopName(origin.id)+" → "+destinationLabel()+(useMeganePolicy()?" → "+selectedSpot[lang]:"");
  if(origin.id===dest.id){$("routeSection").hidden=true;notify("confirmResult","sameStop","warn");return;}
  if(!resultRoutes.length){$("routeSection").hidden=true;notify("confirmResult","noRoute","warn");return;}
  notify("confirmResult");
  $("referenceNote").textContent=t("referenceNote")+(useMeganePolicy()||useMeganeStopPolicy()?" "+t(useMeganePolicy()?"meganeDirect":"meganeStopVia")+(origin.id==="13A"?" "+t("meganeFromShowa"):""):origin.id==="13A"||dest.id==="13A"?" "+t("showaNote"):"");
+ if(useCityHallPolicy())$("referenceNote").textContent+=" "+t("cityHallEither");
  for(const [i,r] of resultRoutes.entries())result.append(routeCard(r,i));
  const chosen=resultRoutes.find(r=>r.key===selectedRouteKey);
  $("routeSelectedInfo").textContent=chosen?t("routeChosenInfo"):"";
