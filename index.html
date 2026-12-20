@@ -57,13 +57,19 @@ dialog{border:1px solid var(--line);background:white;color:var(--ink);border-rad
 .ride-choice strong{flex:1;min-width:110px}
 .ride-choice .route-number{flex-shrink:0}
 .ride-choice .service-alight{flex-basis:100%;padding-left:42px}
+.live-section{margin-top:16px}.live-section h3{margin:0 0 8px;font-size:19px}
+.live-leg{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:8px}
+.live-tram{display:grid;gap:5px;border:1px solid var(--line);border-radius:11px;padding:11px}
+.live-tram-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.live-tram-info{flex:1;min-width:110px}.live-tram-info small{display:block}
+.live-eta{color:var(--blue);font-size:15px}.live-times{font-size:13px;font-variant-numeric:tabular-nums;font-weight:650}
 </style>
 </head>
 <body>
 <header><div class="head"><div class="brand"><div class="brand-icon" aria-hidden="true">電</div><div><h1 data-i18n="brand">長崎トラムナビ</h1><small data-i18n="subBrand">NAGASAKI TRAM NAVI</small></div></div><div class="language" aria-label="Language"><button id="lang-ja" type="button">日本語</button><button id="lang-en" type="button">EN</button></div></div></header>
 <main>
 <div class="intro"><h2 data-i18n="intro">どこへ行きますか？</h2><p data-i18n="introHelp">乗車する停留場と目的地を選びましょう。</p></div>
-<div class="phase" data-i18n="phase">開発試験版 v0.2.5 ｜ 経路検索</div>
+<div class="phase" data-i18n="phase">開発試験版 v0.3 ｜ リアルタイム接近情報</div>
 <section class="card" aria-labelledby="origin-title">
 <h3 class="section-title" id="origin-title"><span class="step">1</span><span data-i18n="origin">出発地</span></h3>
 <button id="gpsBtn" class="btn primary full" type="button" data-i18n="gps">◎ 現在地から最寄り停留場を探す</button>
@@ -98,10 +104,23 @@ dialog{border:1px solid var(--line);background:white;color:var(--ink);border-rad
 <p id="referenceNote" class="notice"></p>
 <div id="routeResults"></div>
 <p id="routeSelectedInfo" class="notice success" role="status"></p>
+<section id="liveSection" class="card live-section" hidden aria-labelledby="liveHeading">
+<h3 id="liveHeading" data-i18n="liveTitle">リアルタイム接近情報</h3>
+<p class="help" data-i18n="liveHelp">選択した経路に乗車できる電車を表示します。</p>
+<button id="liveStart" class="btn primary full" type="button" data-i18n="liveStart">接近情報を表示</button>
+<div id="liveControls" class="actions" hidden>
+<button id="liveRefresh" class="btn" type="button" data-i18n="liveRefresh">更新</button>
+<button id="liveStop" class="btn flat" type="button" data-i18n="liveStop">取得停止</button>
+</div>
+<div id="liveOperation" class="notice" role="status" hidden></div>
+<div id="liveStatus" class="notice" role="status"></div>
+<div id="liveResults"></div>
+<p class="help" data-i18n="liveNote">予想時刻は日本時間です。実際の運行状況によって変動します。表示中は30秒ごとに更新し、別画面では停止します。</p>
+</section>
 </section>
 <footer class="bottom"><div class="footer-links"><button class="btn flat" id="privacyBtn" type="button" data-i18n="privacy">位置情報・プライバシー</button><button class="btn flat" id="settingsBtn" type="button" data-i18n="settings">設定</button><a href="https://www.naga-den.com/pages/9/" rel="noopener noreferrer" target="_blank" data-i18n="official">公式路線情報 ↗</a></div><span data-i18n="footer">長崎トラムナビ / 開発試験版</span></footer>
 </main>
-<dialog id="privacyDialog" aria-labelledby="privacyHeading"><h2 id="privacyHeading" data-i18n="privacyTitle">位置情報の取扱いについて</h2><p data-i18n="privacyIntro">現在地を確認し、乗車する停留場を探すために位置情報を利用します。</p><ul><li data-i18n="privacy1">取得した位置情報は端末内で処理します。</li><li data-i18n="privacy2">当サービスのサーバーに位置情報・移動履歴を送信しません。</li><li data-i18n="privacy3">位置情報は履歴として保存しません。利用者登録は不要です。</li></ul><p data-i18n="privacyExternal">Google Mapsを利用する場合、外部サービスのプライバシーポリシーが適用されます。</p><div class="dialog-actions"><button id="allowGps" type="button" class="btn primary full" data-i18n="allowGps" hidden>位置情報の利用に進む</button><button id="declineGps" type="button" class="btn full" data-i18n="declineGps">位置情報を使わずに進む</button></div></dialog>
+<dialog id="privacyDialog" aria-labelledby="privacyHeading"><h2 id="privacyHeading" data-i18n="privacyTitle">位置情報の取扱いについて</h2><p data-i18n="privacyIntro">現在地を確認し、乗車する停留場を探すために位置情報を利用します。</p><ul><li data-i18n="privacy1">取得した位置情報は端末内で処理します。</li><li data-i18n="privacy2">当サービスのサーバーに位置情報・移動履歴を送信しません。</li><li data-i18n="privacy3">位置情報は履歴として保存しません。利用者登録は不要です。</li></ul><p data-i18n="privacyExternal">Google Mapsを利用する場合、外部サービスのプライバシーポリシーが適用されます。</p><p data-i18n="privacyLive">接近情報を表示する場合は公式の接近情報APIに接続します。出発地・目的地・端末の位置情報は送信しません。</p><div class="dialog-actions"><button id="allowGps" type="button" class="btn primary full" data-i18n="allowGps" hidden>位置情報の利用に進む</button><button id="declineGps" type="button" class="btn full" data-i18n="declineGps">位置情報を使わずに進む</button></div></dialog>
 <dialog id="settingsDialog" aria-labelledby="settingsHeading"><h2 id="settingsHeading" data-i18n="settings">設定</h2><p data-i18n="settingsHelp">この端末に保存された検索履歴と言語設定を管理します。</p><div class="dialog-actions"><button id="clearHistory" type="button" class="btn full" data-i18n="clearHistory">検索履歴を削除</button><button id="clearAll" type="button" class="btn full" data-i18n="clearAll">保存データをすべて削除</button><button id="closeSettings" type="button" class="btn primary full" data-i18n="close">閉じる</button></div><div id="settingsNotice" class="notice" role="status"></div></dialog>
 <script>
 "use strict";
@@ -627,7 +646,7 @@ const DICT={
     "subBrand": "NAGASAKI TRAM NAVI",
     "intro": "どこへ行きますか？",
     "introHelp": "乗車する停留場と目的地を選びましょう。",
-    "phase": "開発試験版 v0.2.5 ｜ 経路検索",
+    "phase": "開発試験版 v0.3 ｜ リアルタイム接近情報",
     "origin": "出発地",
     "gps": "◎ 現在地から最寄り停留場を探す",
     "manualOrigin": "停留場名で選ぶ",
@@ -707,7 +726,7 @@ const DICT={
     "pref_fast": "乗車時間優先",
     "pref_direct": "乗換回数優先",
     "pref_walk": "徒歩移動を少なく",
-    "referenceNote": "表示時間は公式の標準乗車時間です。待ち時間・徒歩時間は含みません。通常の1・3・5号系統を対象とし、実際の運行・到着時刻は次段階で対応します。",
+    "referenceNote": "表示時間は公式の標準乗車時間です。待ち時間・徒歩時間は含みません。通常の1・3・5号系統を対象とします。最新の到着予想は接近情報で確認できます。",
     "showaNote": "昭和町通は赤迫方面のみ停車するため、出発地・目的地に指定された場合は住吉または千歳町との徒歩移動を案内します。",
     "noRoute": "案内可能な経路が見つかりませんでした。別の出発・降車停留場を選択してください。",
     "line": "系統",
@@ -728,7 +747,7 @@ const DICT={
     "transferAt": "乗換：",
     "routeAlreadySelected": "この経路を選択済み",
     "chooseRoute": "この経路を選択",
-    "routeChosenInfo": "経路を選択しました。リアルタイム接近情報は次段階で実装します。",
+    "routeChosenInfo": "経路を選択しました。下のボタンで最新の接近情報を確認できます。",
     "meganeDirect": "眼鏡橋へは3号系統で市役所下車がおすすめです。乗換を避け、降車後は徒歩で向かいます。",
     "meganeFinalWalk": "降車後：眼鏡橋まで徒歩",
     "meganeWalkInfo": "徒歩の所要時間と経路はGoogle Mapsでご確認ください。",
@@ -744,14 +763,40 @@ const DICT={
     "eitherServiceLabel": "乗車できる系統",
     "cityHallCombined": "市役所（3・5号系統）",
     "cityHallEither": "3号系統・5号系統のどちらでも行けます。乗車した系統の市役所で降車してください。降車する乗り場は異なります。",
-    "cityHallChoosePlatform": "系統別の停留場を指定する場合"
+    "cityHallChoosePlatform": "系統別の停留場を指定する場合",
+    "privacyLive": "接近情報を表示する場合は公式の接近情報APIに接続します。出発地・目的地・端末の位置情報は送信しません。",
+    "liveTitle": "リアルタイム接近情報",
+    "liveHelp": "選択した経路に乗車できる電車を表示します。",
+    "liveStart": "接近情報を表示",
+    "liveRefresh": "更新",
+    "liveStop": "取得停止",
+    "liveNote": "予想時刻は日本時間です。実際の運行状況によって変動します。表示中は30秒ごとに更新し、他のタブ・画面に切り替えると停止します。",
+    "liveLoading": "接近情報を取得しています…",
+    "liveUpdated": "配信データの時刻：",
+    "liveError": "接近情報を取得できません。再更新するか、公式の運行情報をご確認ください。",
+    "liveMessageError": "運行メッセージを取得できません。",
+    "liveStale": "配信データが古いため、接近情報を表示していません。",
+    "livePaused": "画面非表示中は更新を停止します。",
+    "liveNotOperating": "現在は運行時間外です。",
+    "liveFirstRide": "乗車停留場",
+    "liveTransferRide": "乗換",
+    "liveTransferCaution": "現在の接近情報です。乗換に間に合うことを保証するものではありません。",
+    "liveNoTrams": "乗車可能な電車の到着予想が現在ありません。運休を示すものではありません。",
+    "liveAtStop": "停留場に到着（配信上）",
+    "liveSoon": "まもなく",
+    "liveIn": "約%n分後",
+    "livePosition": "現在位置",
+    "liveBoardEta": "乗車停留場 到着予想",
+    "liveAlightEta": "降車停留場 到着予想",
+    "vehicleNo": "車号",
+    "lowFloor": "低床車"
   },
   "en": {
     "brand": "Nagasaki Tram Navi",
     "subBrand": "長崎トラムナビ",
     "intro": "Where are you going?",
     "introHelp": "Choose a boarding stop and your destination.",
-    "phase": "Development test v0.2.5 | Route search",
+    "phase": "Development test v0.3 | Live tram arrivals",
     "origin": "Start",
     "gps": "◎ Find a stop near my location",
     "manualOrigin": "Choose a tram stop",
@@ -831,7 +876,7 @@ const DICT={
     "pref_fast": "Shorter ride",
     "pref_direct": "Fewer transfers",
     "pref_walk": "Less walking",
-    "referenceNote": "Times are published reference in-vehicle times. Waiting and walking are not included. Regular Lines 1, 3 and 5 are covered; live service and arrival information will be added next.",
+    "referenceNote": "Times are published reference in-vehicle times. Waiting and walking are not included. Regular Lines 1, 3 and 5 are covered. Check live tram arrivals separately.",
     "showaNote": "Showamachi-dori serves only trams toward Akasako. When selected as the start or destination, the route uses a walk to or from Sumiyoshi or Chitose-machi.",
     "noRoute": "No route found. Choose another boarding or alighting stop.",
     "line": "Line",
@@ -852,7 +897,7 @@ const DICT={
     "transferAt": "Transfer at:",
     "routeAlreadySelected": "Route selected",
     "chooseRoute": "Choose this route",
-    "routeChosenInfo": "Route selected. Live tram arrival information will be added next.",
+    "routeChosenInfo": "Route selected. Check live arrivals using the button below.",
     "meganeDirect": "For Megane Bridge, take Line 3 directly to City Hall, then walk. No tram transfer is needed.",
     "meganeFinalWalk": "After alighting: Walk to Megane Bridge",
     "meganeWalkInfo": "Check the walking route and time in Google Maps.",
@@ -868,7 +913,33 @@ const DICT={
     "eitherServiceLabel": "Eligible tram lines",
     "cityHallCombined": "City Hall (Lines 3 & 5)",
     "cityHallEither": "Either Line 3 or Line 5 reaches City Hall. Alight at the City Hall stop for the line you board; the platforms differ.",
-    "cityHallChoosePlatform": "To specify a line-specific stop"
+    "cityHallChoosePlatform": "To specify a line-specific stop",
+    "privacyLive": "Live arrivals connect to the official public arrival API. Your origin, destination and device location are not sent to it.",
+    "liveTitle": "Live tram arrivals",
+    "liveHelp": "See trams that can serve your selected route.",
+    "liveStart": "Show live arrivals",
+    "liveRefresh": "Refresh",
+    "liveStop": "Stop updates",
+    "liveNote": "Estimated times are Japan time and may change. Updates occur every 30 seconds while visible and pause when the page is hidden.",
+    "liveLoading": "Fetching live arrivals…",
+    "liveUpdated": "Data timestamp:",
+    "liveError": "Unable to retrieve live arrivals. Refresh or check official service information.",
+    "liveMessageError": "Unable to retrieve service messages.",
+    "liveStale": "Live data is too old to display arrivals.",
+    "livePaused": "Updates paused while the page is hidden.",
+    "liveNotOperating": "Trams are not operating at this time.",
+    "liveFirstRide": "Boarding stop",
+    "liveTransferRide": "Transfer",
+    "liveTransferCaution": "These are current arrivals, not guaranteed connections.",
+    "liveNoTrams": "No eligible arrival prediction available right now. This does not mean service is suspended.",
+    "liveAtStop": "At stop (reported)",
+    "liveSoon": "Soon",
+    "liveIn": "About %n min",
+    "livePosition": "Current location",
+    "liveBoardEta": "Boarding stop ETA",
+    "liveAlightEta": "Alighting stop ETA",
+    "vehicleNo": "Car No.",
+    "lowFloor": "Low-floor"
   }
 };
 const STORE={lang:"nagasakiTramNavi.lang",history:"nagasakiTramNavi.history",gpsPref:"nagasakiTramNavi.gpsPref",routePref:"nagasakiTramNavi.routePref"};
@@ -1217,12 +1288,12 @@ function journeyResults(pref){
  return [walkingRoute,transferRoute].sort((a,b)=>compareJourneys(a,b,pref));
 }
 function resetRoutes(){
- confirmed=false;resultRoutes=[];selectedRouteKey=null;
+ stopLive();confirmed=false;resultRoutes=[];selectedRouteKey=null;
 }
 function setRoutePreference(pref){
  if(!ROUTE_PREFS.includes(pref))return;
  routePreference=pref;safeSet(STORE.routePref,pref);
- if(confirmed&&origin&&dest){resultRoutes=journeyResults(pref);selectedRouteKey=resultRoutes[0]?.key||null;}
+ if(confirmed&&origin&&dest){stopLive();resultRoutes=journeyResults(pref);selectedRouteKey=resultRoutes[0]?.key||null;}
  renderConfirm();
 }
 function lineBadge(line){
@@ -1304,7 +1375,7 @@ function routeCard(route,index){
  if(route.finishSpot==="megane")body.append(meganeFinishCard());
  article.append(body);
  const choose=el("button","btn full "+(selected?"route-current":"primary"),selected?t("routeAlreadySelected"):t("chooseRoute"));
- choose.type="button";choose.disabled=selected;choose.addEventListener("click",()=>{selectedRouteKey=route.key;renderConfirm()});article.append(choose);
+ choose.type="button";choose.disabled=selected;choose.addEventListener("click",()=>{stopLive();selectedRouteKey=route.key;renderConfirm()});article.append(choose);
  return article;
 }
 function renderRouteChoices(){
@@ -1320,7 +1391,7 @@ function renderConfirm(){
  const result=$("routeResults");clear(result);
  const show=confirmed&&origin&&dest;
  $("routeSection").hidden=!show;
- if(!show){notify("confirmResult");return;}
+ if(!show){$("liveSection").hidden=true;notify("confirmResult");return;}
  $("routeHeading").textContent=stopName(origin.id)+" → "+destinationLabel()+(useMeganePolicy()?" → "+selectedSpot[lang]:"");
  if(origin.id===dest.id){$("routeSection").hidden=true;notify("confirmResult","sameStop","warn");return;}
  if(!resultRoutes.length){$("routeSection").hidden=true;notify("confirmResult","noRoute","warn");return;}
@@ -1329,7 +1400,8 @@ function renderConfirm(){
  if(useCityHallPolicy())$("referenceNote").textContent+=" "+t("cityHallEither");
  for(const [i,r] of resultRoutes.entries())result.append(routeCard(r,i));
  const chosen=resultRoutes.find(r=>r.key===selectedRouteKey);
- $("routeSelectedInfo").textContent=chosen?t("routeChosenInfo"):"";
+ $("routeSelectedInfo").textContent=chosen?(chosen.rides?t("routeChosenInfo"):t("walkOnly")):"";
+ renderLivePanel();
 }
 function render(){syncDestinationPolicy();renderOrigin();renderDestSearch();renderBrowse();renderConfirm();showSavedNotice()}
 function applyLanguage(){
@@ -1389,6 +1461,189 @@ function doImport(kind){
  input.value="";
  const key=far|| (p.approx?"importApprox":"importOK");rememberNotice(kind,key,far||p.approx?"warn":"success",p.approx&&far?t("importApprox"):"");
 }
+// Live arrival information: use one public snapshot for every ride in the chosen route.
+// No user coordinates, stop IDs or search history are transmitted to the API.
+const LIVE_API="https://www.naga-den-spmap.com/api/";
+const LIVE_INTERVAL=30000,LIVE_MAX_AGE=120000,LIVE_TIMEOUT=12000;
+let liveActive=false,liveBusy=false,liveTimer=null,liveRequest=null,liveGeneration=0;
+let liveSnapshot=null,liveMessage=null,liveError=false,liveMessageError=false;
+const jstClock=ms=>new Date(ms+9*3600000).toISOString().slice(11,16);
+const selectedJourney=()=>resultRoutes.find(r=>r.key===selectedRouteKey);
+function parseLivePayload(data){
+ if(!data||typeof data.datas!=="object"||!data.datas||Array.isArray(data.datas)||typeof data.time!=="string")throw Error("location payload");
+ const stamp=Date.parse(data.time);
+ if(!Number.isFinite(stamp))throw Error("location timestamp");
+ const trains=[];
+ for(const group of Object.values(data.datas)){
+  if(!group||!Array.isArray(group.trains))throw Error("location group");
+  for(const train of group.trains){
+   if(!train||!Array.isArray(train.arriving_estimate)||!/^\d+$/.test(String(train.train_no)))continue;
+   if(!["1","3","5"].includes(String(train.course)))continue;
+   trains.push(train);
+  }
+ }
+ return {stamp,trains};
+}
+function parseLiveMessage(data){
+ if(!data||typeof data.not_operation_flg!=="boolean"||typeof data.message!=="string")throw Error("message payload");
+ return {notOperating:data.not_operation_flg,ja:data.message,en:typeof data.message_en==="string"?data.message_en:""};
+}
+function liveFresh(snapshot,now=Date.now()){
+ return !!(snapshot&&snapshot.stamp<=now+60000&&now-snapshot.stamp<=LIVE_MAX_AGE);
+}
+// The API's estimates are Japan-time HH:mm. Resolve midnight against the snapshot,
+// without interpreting past estimates as departures the next day.
+function estimateMs(value,stamp){
+ if(typeof value!=="string"||!/^([01]\d|2[0-3]):[0-5]\d$/.test(value))return null;
+ const [h,m]=value.split(":").map(Number),day=86400000,offset=9*3600000;
+ const middle=Math.floor((stamp+offset)/day)*day-offset+(h*60+m)*60000;
+ return [middle-day,middle,middle+day].sort((a,b)=>Math.abs(a-stamp)-Math.abs(b-stamp))[0];
+}
+function terminalMatches(train,id){
+ const station=DATA.stops[id];
+ return !!station&&((train.destination_name_ja&&normalize(train.destination_name_ja)===normalize(station.ja))||(train.destination_name_en&&normalize(train.destination_name_en)===normalize(station.en)));
+}
+function liveCandidate(train,service,snapshot,now){
+ if(String(train.course)!==service.line)return null;
+ const pattern=SERVICE_PATTERNS.find(p=>p.line===service.line&&p.direction===service.direction);
+ if(!pattern)return null;
+ // Check the vehicle's actual destination is at or beyond the requested alighting stop.
+ // The same direction may have short-turn services, e.g. Urakami Tram Depot.
+ const boardIndex=pattern.stations.indexOf(service.from),endIndex=pattern.stations.indexOf(service.to);
+ if(boardIndex<0||endIndex<=boardIndex||!pattern.stations.slice(endIndex).some(id=>terminalMatches(train,id)))return null;
+ const estimates=train.arriving_estimate;
+ const a=estimates.findIndex(x=>String(x?.no)===service.from),b=estimates.findIndex(x=>String(x?.no)===service.to);
+ if(a<0||b<=a)return null;
+ if(estimates.slice(a,b+1).map(x=>String(x?.no)).join(",")!==service.stops.join(","))return null;
+ // Reject cars that have already passed the boarding stop, including stale estimates.
+ const currentIndex=pattern.stations.indexOf(String(train.station_no));
+ if(currentIndex<0||currentIndex>boardIndex)return null;
+ const atBoard=currentIndex===boardIndex&&String(train.station_name_former||"")!==""&&train.station_name_former===train.station_name_latter;
+ if(currentIndex===boardIndex&&!atBoard)return null;
+ // Null times are not predictions. Only actual reported presence can replace a missing boarding ETA.
+ const arrival=estimateMs(estimates[a].time,snapshot.stamp),alight=estimateMs(estimates[b].time,snapshot.stamp);
+ if(alight===null||alight<now-60000)return null;
+ if(!atBoard&&(arrival===null||arrival<now-60000||arrival>now+4*3600000))return null;
+ if(arrival!==null&&alight<arrival)return null;
+ return {train,service,arrival,alight,atBoard,rank:atBoard?now:arrival};
+}
+function approachingTrams(step,snapshot,now=Date.now()){
+ if(!liveFresh(snapshot,now))return [];
+ const byTrain=new Map();
+ for(const train of snapshot.trains)for(const service of servicesForRide(step)){
+  const candidate=liveCandidate(train,service,snapshot,now);
+  if(!candidate)continue;
+  const id=String(train.train_no),prev=byTrain.get(id);
+  if(!prev||candidate.rank<prev.rank)byTrain.set(id,candidate);
+ }
+ return [...byTrain.values()].sort((a,b)=>a.rank-b.rank||String(a.train.train_no).localeCompare(String(b.train.train_no))).slice(0,3);
+}
+async function liveFetch(path,signal){
+ const response=await fetch(LIVE_API+path,{cache:"no-store",credentials:"omit",signal});
+ if(!response.ok)throw Error("HTTP "+response.status);
+ return response.json();
+}
+function cancelLiveRequest(){
+ clearTimeout(liveTimer);liveTimer=null;
+ ++liveGeneration;
+ if(liveRequest)liveRequest.abort();
+ liveRequest=null;liveBusy=false;
+}
+function stopLive(){
+ cancelLiveRequest();liveActive=false;liveSnapshot=null;liveMessage=null;liveError=false;liveMessageError=false;
+}
+function scheduleLive(){
+ clearTimeout(liveTimer);liveTimer=null;
+ if(liveActive&&!document.hidden)liveTimer=setTimeout(refreshLive,LIVE_INTERVAL);
+}
+async function refreshLive(){
+ if(!liveActive||liveBusy||document.hidden||!selectedJourney()?.rides)return;
+ clearTimeout(liveTimer);liveTimer=null;
+ const generation=++liveGeneration,controller=new AbortController();
+ liveRequest=controller;liveBusy=true;renderLivePanel();
+ const timeout=setTimeout(()=>controller.abort(),LIVE_TIMEOUT);
+ try{
+  const [location,message]=await Promise.allSettled([
+   liveFetch("location_data",controller.signal).then(parseLivePayload),
+   liveFetch("message",controller.signal).then(parseLiveMessage)
+  ]);
+  if(generation!==liveGeneration)return;
+  liveError=location.status!=="fulfilled";liveMessageError=message.status!=="fulfilled";
+  liveSnapshot=liveError?null:location.value;
+  liveMessage=liveMessageError?null:message.value;
+ }finally{
+  clearTimeout(timeout);
+  if(generation===liveGeneration){
+   liveBusy=false;liveRequest=null;renderLivePanel();scheduleLive();
+  }
+ }
+}
+function startLive(){
+ if(!selectedJourney()?.rides)return;
+ stopLive();liveActive=true;renderLivePanel();refreshLive();
+}
+function liveTramCard(candidate,now){
+ const {train,service,arrival,alight,atBoard}=candidate;
+ const card=el("div","live-tram"),top=el("div","live-tram-head"),destination=lang==="ja"?train.destination_name_ja:train.destination_name_en;
+ const info=el("div","live-tram-info");
+ info.append(el("strong","",(destination||stopName(service.terminal))+t("boundSuffix")),el("small","help",t("vehicleNo")+" "+train.train_no+(train.low_floor_flg===true?" · "+t("lowFloor"):"")));
+ const status=atBoard?t("liveAtStop"):arrival-now<=60000?t("liveSoon"):t("liveIn").replace("%n",String(Math.ceil((arrival-now)/60000)));
+ top.append(lineBadge(service.line),info,el("strong","live-eta",status));card.append(top);
+ const former=lang==="ja"?train.station_name_former:train.station_name_former_en;
+ const latter=lang==="ja"?train.station_name_latter:train.station_name_latter_en;
+ const position=former&&latter?(former===latter?former:former+" → "+latter):stopName(String(train.station_no));
+ card.append(el("small","help",t("livePosition")+": "+position));
+ card.append(el("div","live-times",t("liveBoardEta")+": "+(arrival===null?"—":jstClock(arrival))+"　"+t("liveAlightEta")+": "+jstClock(alight)));
+ card.append(el("small","help",t("alight")+": "+stopName(service.to)));
+ return card;
+}
+function renderLivePanel(){
+ const route=confirmed?selectedJourney():null,root=$("liveSection");
+ root.hidden=!route?.rides;
+ if(!route?.rides)return;
+ $("liveStart").hidden=liveActive;$("liveControls").hidden=!liveActive;
+ $("liveRefresh").disabled=liveBusy;
+ const list=$("liveResults");clear(list);
+ $("liveStatus").className="notice";$("liveStatus").textContent="";
+ $("liveOperation").hidden=true;$("liveOperation").textContent="";
+ if(!liveActive)return;
+ const now=Date.now(),fresh=liveFresh(liveSnapshot,now);
+ if(liveMessage&&!liveMessageError){
+  const message=lang==="ja"?liveMessage.ja:liveMessage.en||liveMessage.ja;
+  if(message){
+   $("liveOperation").hidden=false;$("liveOperation").className="notice"+(liveMessage.notOperating?" warn":"");$("liveOperation").textContent=message;
+  }
+ }else if(liveMessageError){
+  $("liveOperation").hidden=false;$("liveOperation").className="notice warn";$("liveOperation").textContent=t("liveMessageError");
+ }
+ if(document.hidden){notify("liveStatus","livePaused");return;}
+ if(liveBusy){notify("liveStatus","liveLoading");if(!fresh)return;}
+ else if(liveError){notify("liveStatus","liveError","error");return;}
+ else if(!fresh){notify("liveStatus",liveSnapshot?"liveStale":"liveLoading",liveSnapshot?"warn":"");return;}
+ else notify("liveStatus","liveUpdated","success",jstClock(liveSnapshot.stamp)+" (JST)");
+ if(liveMessage?.notOperating){list.append(el("p","notice warn",t("liveNotOperating")));return;}
+ let index=0;
+ for(const step of route.steps)if(step.type==="ride"){
+  const section=el("div","live-leg");
+  section.append(el("strong","",(++index===1?t("liveFirstRide"):t("liveTransferRide")+" "+(index-1))+" · "+stopName(step.from)));
+  if(index>1)section.append(el("p","help",t("liveTransferCaution")));
+  const candidates=approachingTrams(step,liveSnapshot,now);
+  if(candidates.length)for(const candidate of candidates)section.append(liveTramCard(candidate,now));
+  else section.append(el("p","notice",t("liveNoTrams")));
+  list.append(section);
+ }
+}
+$("liveStart").onclick=startLive;
+$("liveRefresh").onclick=refreshLive;
+$("liveStop").onclick=()=>{stopLive();renderLivePanel()};
+document.addEventListener("visibilitychange",()=>{
+ if(!liveActive)return;
+ if(document.hidden){cancelLiveRequest();liveSnapshot=null;liveMessage=null;renderLivePanel();}
+ else refreshLive();
+});
+window.addEventListener("pagehide",()=>stopLive());
+window.addEventListener("pageshow",()=>renderLivePanel());
+
 $("lang-ja").onclick=()=>setLanguage("ja");$("lang-en").onclick=()=>setLanguage("en");
 $("originInput").addEventListener("change",()=>{
  const id=$("originInput").value;
@@ -1402,7 +1657,7 @@ $("originImportBtn").onclick=()=>doImport("origin");$("destImportBtn").onclick=(
 $("mapSearchBtn").onclick=()=>{const q=$("mapQuery").value.trim();const url=q?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q):"https://www.google.com/maps/";window.open(url,"_blank","noopener,noreferrer")};
 $("confirmBtn").onclick=()=>{
  if(!origin||!dest)return;
- resultRoutes=journeyResults(routePreference);
+ stopLive();resultRoutes=journeyResults(routePreference);
  selectedRouteKey=resultRoutes[0]?.key||null;confirmed=true;renderConfirm();
  const target=$("routeSection").hidden?$("confirmResult"):$("routeHeading");
  target.scrollIntoView({block:"start",behavior:"smooth"});
