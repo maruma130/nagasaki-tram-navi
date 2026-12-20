@@ -58,15 +58,13 @@ dialog{border:1px solid var(--line);background:white;color:var(--ink);border-rad
 <header><div class="head"><div class="brand"><div class="brand-icon" aria-hidden="true">電</div><div><h1 data-i18n="brand">長崎トラムナビ</h1><small data-i18n="subBrand">NAGASAKI TRAM NAVI</small></div></div><div class="language" aria-label="Language"><button id="lang-ja" type="button">日本語</button><button id="lang-en" type="button">EN</button></div></div></header>
 <main>
 <div class="intro"><h2 data-i18n="intro">どこへ行きますか？</h2><p data-i18n="introHelp">乗車する停留場と目的地を選びましょう。</p></div>
-<div class="phase" data-i18n="phase">開発試験版 v0.2.2 ｜ 経路検索</div>
+<div class="phase" data-i18n="phase">開発試験版 v0.2.3 ｜ 経路検索</div>
 <section class="card" aria-labelledby="origin-title">
 <h3 class="section-title" id="origin-title"><span class="step">1</span><span data-i18n="origin">出発地</span></h3>
 <button id="gpsBtn" class="btn primary full" type="button" data-i18n="gps">◎ 現在地から最寄り停留場を探す</button>
 <div id="gpsNotice" class="notice" role="status" aria-live="polite"></div>
 <div id="gpsCandidates" class="results"></div>
-<div class="field"><label for="originInput" data-i18n="manualOrigin">停留場名で選ぶ</label><input id="originInput" class="input" autocomplete="off" data-placeholder="originPlaceholder" placeholder="例：長崎駅前"></div>
-<button id="originListBtn" class="btn flat" type="button" data-i18n="allStops">全停留場を表示</button>
-<div id="originResults" class="results" aria-live="polite"></div>
+<div class="field"><label for="originInput" data-i18n="manualOrigin">停留場名で選ぶ</label><select id="originInput" class="input"><option value="" data-i18n="originPlaceholder">停留場を選択してください</option></select></div>
 <div id="originChoice" class="choice"></div>
 <div class="actions"><a id="walkMap" class="btn" href="#" target="_blank" rel="noopener noreferrer" hidden data-i18n="walkMap">Google Mapsで徒歩経路を確認 ↗</a></div><p id="platformNote" class="help" data-i18n="mapNote" hidden>停留場の代表座標を表示します。方面別の正確な乗り場ではありません。</p>
 <details id="originImport"><summary data-i18n="mapImport">地図の座標から指定</summary><p class="help" data-i18n="importHelp">Google Mapsで場所を確認し、座標が含まれるURLまたは緯度,経度を貼り付けてください。短縮URLは直接読み取れません。</p><a class="btn flat" href="https://www.google.com/maps/" target="_blank" rel="noopener noreferrer" data-i18n="openMaps">Google Mapsを開く ↗</a><div class="field"><input class="input" id="originCoord" aria-label="出発地の座標" data-aria="originCoord" data-placeholder="coordPlaceholder" placeholder="32.752537,129.8718535" autocomplete="off"></div><button id="originImportBtn" class="btn" type="button" data-i18n="importBtn">最寄り停留場を探す</button><div id="originImportNotice" class="notice" role="status"></div></details>
@@ -624,14 +622,12 @@ const DICT={
     "subBrand": "NAGASAKI TRAM NAVI",
     "intro": "どこへ行きますか？",
     "introHelp": "乗車する停留場と目的地を選びましょう。",
-    "phase": "開発試験版 v0.2.2 ｜ 経路検索",
+    "phase": "開発試験版 v0.2.3 ｜ 経路検索",
     "origin": "出発地",
     "gps": "◎ 現在地から最寄り停留場を探す",
     "manualOrigin": "停留場名で選ぶ",
-    "originPlaceholder": "例：長崎駅前",
+    "originPlaceholder": "停留場を選択してください",
     "walkMap": "Google Mapsで徒歩経路を確認 ↗",
-    "allStops": "全停留場を表示",
-    "hideStops": "停留場一覧を閉じる",
     "mapImport": "地図の座標から指定",
     "importHelp": "Google Mapsで場所を確認し、座標が含まれるURLまたは緯度,経度を貼り付けてください。短縮URLは直接読み取れません。",
     "openMaps": "Google Mapsを開く ↗",
@@ -707,7 +703,7 @@ const DICT={
     "pref_direct": "乗換回数優先",
     "pref_walk": "徒歩移動を少なく",
     "referenceNote": "表示時間は公式の標準乗車時間です。待ち時間・徒歩時間は含みません。通常の1・3・5号系統を対象とし、実際の運行・到着時刻は次段階で対応します。",
-    "showaNote": "昭和町通は赤迫方面のみ停車します。反対方向へは、近くの停留場への徒歩移動もご検討ください。",
+    "showaNote": "昭和町通は赤迫方面のみ停車するため、出発地・目的地に指定された場合は住吉または千歳町との徒歩移動を案内します。",
     "noRoute": "案内可能な経路が見つかりませんでした。別の出発・降車停留場を選択してください。",
     "line": "系統",
     "boundSuffix": " 行き",
@@ -735,21 +731,22 @@ const DICT={
     "meganeWalkLink": "Google Mapsで眼鏡橋への徒歩経路を確認 ↗",
     "meganeStopVia": "新地中華街の混雑を避け、市役所から徒歩、または市役所で5号系統への乗換をご案内します。",
     "meganeStopWalk": "降車後：めがね橋停留場まで徒歩",
-    "meganeStopWalkLink": "Google Mapsでめがね橋停留場への徒歩経路を確認 ↗"
+    "meganeStopWalkLink": "Google Mapsでめがね橋停留場への徒歩経路を確認 ↗",
+    "showaStartWalk": "昭和町通から乗車停留場まで徒歩",
+    "showaEndWalk": "降車後：昭和町通まで徒歩",
+    "showaNoTram": "近隣の停留場へは徒歩で移動してください。"
   },
   "en": {
     "brand": "Nagasaki Tram Navi",
     "subBrand": "長崎トラムナビ",
     "intro": "Where are you going?",
     "introHelp": "Choose a boarding stop and your destination.",
-    "phase": "Development test v0.2.2 | Route search",
+    "phase": "Development test v0.2.3 | Route search",
     "origin": "Start",
     "gps": "◎ Find a stop near my location",
     "manualOrigin": "Choose a tram stop",
-    "originPlaceholder": "e.g. Nagasaki Station",
+    "originPlaceholder": "Choose a tram stop",
     "walkMap": "Walking directions in Google Maps ↗",
-    "allStops": "Show all tram stops",
-    "hideStops": "Hide tram stop list",
     "mapImport": "Choose from map coordinates",
     "importHelp": "Find the place on Google Maps, then paste a URL containing coordinates or latitude, longitude. Shortened links cannot be read directly.",
     "openMaps": "Open Google Maps ↗",
@@ -825,7 +822,7 @@ const DICT={
     "pref_direct": "Fewer transfers",
     "pref_walk": "Less walking",
     "referenceNote": "Times are published reference in-vehicle times. Waiting and walking are not included. Regular Lines 1, 3 and 5 are covered; live service and arrival information will be added next.",
-    "showaNote": "Showamachi-dori is served only toward Akasako. Consider walking to a nearby stop for the other direction.",
+    "showaNote": "Showamachi-dori serves only trams toward Akasako. When selected as the start or destination, the route uses a walk to or from Sumiyoshi or Chitose-machi.",
     "noRoute": "No route found. Choose another boarding or alighting stop.",
     "line": "Line",
     "boundSuffix": " bound",
@@ -853,7 +850,10 @@ const DICT={
     "meganeWalkLink": "Walking directions to Megane Bridge in Google Maps ↗",
     "meganeStopVia": "To avoid the crowded Shinchi Chinatown transfer, walk from City Hall or transfer to Line 5 at City Hall.",
     "meganeStopWalk": "After alighting: Walk to Meganebashi Bridge tram stop",
-    "meganeStopWalkLink": "Walking directions to Meganebashi Bridge tram stop in Google Maps ↗"
+    "meganeStopWalkLink": "Walking directions to Meganebashi Bridge tram stop in Google Maps ↗",
+    "showaStartWalk": "Walk from Showamachi-dori to the boarding stop",
+    "showaEndWalk": "After alighting: Walk to Showamachi-dori",
+    "showaNoTram": "Walk to the nearby stop."
   }
 };
 const STORE={lang:"nagasakiTramNavi.lang",history:"nagasakiTramNavi.history",gpsPref:"nagasakiTramNavi.gpsPref",routePref:"nagasakiTramNavi.routePref"};
@@ -863,7 +863,7 @@ const safeSet=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 const safeRemove=k=>{try{localStorage.removeItem(k)}catch{}};
 const initialLang=()=>/^ja(?:-|$)/i.test(navigator.language||"")?"ja":"en";
 let lang=["ja","en"].includes(safeGet(STORE.lang))?safeGet(STORE.lang):initialLang();
-let originShowAll=false,category="all",origin=null,dest=null,gpsChoices=[],importChoices=[],gpsAccuracy=null,gpsMode=false,selectedSpot=null;
+let category="all",origin=null,dest=null,gpsChoices=[],importChoices=[],gpsAccuracy=null,gpsMode=false,selectedSpot=null;
 let lastGpsMessage=null, lastImportMessage=null,lastDestImportMessage=null,confirmed=false,gpsRequestId=0;
 const t=key=>DICT[lang][key]||key;
 const normalize=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/[\s・\-‐‑–—]+/g,"");
@@ -895,10 +895,10 @@ const dm=m=>m>=1000?(m/1000).toFixed(1)+" km":Math.round(m)+" m";
 function rowButton(title,detail,end,fun){
  const b=el("button","result");b.type="button";const l=el("span");l.append(el("strong","",title));if(detail)l.append(el("small","",detail));b.append(l);if(end)b.append(el("span","end",end));b.addEventListener("click",fun);return b;
 }
-function clearSelection(kind){resetRoutes();if(kind==="origin"){origin=null;originShowAll=false;$("originInput").value="";gpsChoices=[];lastGpsMessage=null;notify("gpsNotice")}else{dest=null;selectedSpot=null;$("destInput").value="";importChoices=[]}render()}
+function clearSelection(kind){resetRoutes();if(kind==="origin"){origin=null;$("originInput").value="";gpsChoices=[];lastGpsMessage=null;notify("gpsNotice")}else{dest=null;selectedSpot=null;$("destInput").value="";importChoices=[]}render()}
 function chooseOrigin(id,source="manual",m=null){
  if(source==="manual"){++gpsRequestId;$("gpsBtn").disabled=false;gpsChoices=[];lastGpsMessage=null;notify("gpsNotice");}
- origin={id,source,m};originShowAll=false;$("originInput").value="";resetRoutes();render();
+ origin={id,source,m};$("originInput").value="";resetRoutes();render();
 }
 function getHistory(){
  try{const arr=JSON.parse(safeGet(STORE.history)||"[]");return Array.isArray(arr)?arr.filter(x=>typeof x==="string").slice(0,8):[]}catch{return []}
@@ -934,13 +934,14 @@ function choiceCard(id,kind,choice){
  const b=el("button","btn flat",t("change"));b.type="button";b.addEventListener("click",()=>clearSelection(kind));root.append(content,b);
 }
 function renderOrigin(){
- const q=$("originInput").value.trim(),root=$("originResults");clear(root);
- $("originListBtn").hidden=!!q; $("originListBtn").textContent=t(originShowAll?"hideStops":"allStops");
- if(q||originShowAll){
-  const ids=allStops.filter(id=>stopMatches(id,q));
-  for(const id of ids)root.append(rowButton(stopName(id),t("stop")+" "+id,"›",()=>chooseOrigin(id)));
-  if(!ids.length)root.append(el("p","help",t("notFound")));
+ const input=$("originInput");clear(input);
+ const prompt=el("option","",t("originPlaceholder"));prompt.value="";input.append(prompt);
+ // Match the geographical order of stop 13A on the north-south line.
+ const sorted=[...allStops].sort((a,b)=>(a==="13A"?12.5:Number(a))-(b==="13A"?12.5:Number(b)));
+ for(const id of sorted){
+  const option=el("option","",id+"　"+stopName(id));option.value=id;input.append(option);
  }
+ input.value=origin?.id||"";
  choiceCard("originChoice","origin",origin);
  const a=$("walkMap");a.hidden=!origin;$("platformNote").hidden=!origin;
  if(origin){const p=DATA.stops[origin.id];a.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(p.lat+","+p.lon)+"&travelmode=walking";a.title=t("mapNote")}
@@ -1110,14 +1111,38 @@ function bestJourneys(from,to,pref="balanced"){
  }
  return out;
 }
+// Showamachi-dori is one-sided. Use either adjacent two-direction stop, not a turnaround ride.
+function showaWalkingStep(from,to,purpose){
+ return {type:"walk",purpose,from,to,distanceM:Math.round(distance(DATA.stops[from],DATA.stops[to]))};
+}
+function showaJourneys(from,to,pref){
+ if(from===to)return [summarizeJourney([])];
+ const candidates=[],seen=new Set();
+ const starts=from==="13A"?["12","13"]:[from],ends=to==="13A"?["12","13"]:[to];
+ for(const start of starts)for(const end of ends){
+  const before=from==="13A"?[showaWalkingStep("13A",start,"showaStart")]:[];
+  const after=to==="13A"?[showaWalkingStep(end,"13A","showaEnd")]:[];
+  for(const ride of bestJourneys(start,end,pref)){
+   if(ride.steps.some(s=>s.type==="ride"&&(s.from==="13A"||s.to==="13A")))continue;
+   const j=summarizeJourney([...before,...ride.steps,...after]);
+   if(!seen.has(j.key)){seen.add(j.key);candidates.push(j);}
+  }
+ }
+ candidates.sort((a,b)=>compareJourneys(a,b,pref));
+ if(candidates[0]?.rides===0)return [candidates[0]];
+ return candidates.slice(0,3);
+}
 function journeyResults(pref){
  if(!origin||!dest)return [];
- if(!useMeganePolicy()&&!useMeganeStopPolicy())return bestJourneys(origin.id,dest.id,pref);
+ if(!useMeganePolicy()&&!useMeganeStopPolicy()){
+  if(origin.id==="13A"||dest.id==="13A")return showaJourneys(origin.id,dest.id,pref);
+  return bestJourneys(origin.id,dest.id,pref);
+ }
  const board=origin.id==="13A"?"13":origin.id;
  const ride=BOARDABLE.get(board)?.find(leg=>leg.line==="3"&&leg.direction==="forward"&&leg.to==="45");
  if(!ride)return [];
  const steps=[];
- if(board!==origin.id)steps.push({type:"walk",from:origin.id,to:board,distanceM:Math.round(distance(DATA.stops[origin.id],DATA.stops[board]))});
+ if(board!==origin.id)steps.push(showaWalkingStep(origin.id,board,"showaStart"));
  steps.push(ride);
  if(useMeganePolicy()){
   const route=summarizeJourney(steps);
@@ -1172,7 +1197,8 @@ function rideCard(step){
 function walkCard(step){
  const root=el("div","transfer-walk");
  const finalWalk=step.purpose==="destination";
- root.append(el("strong","",t(finalWalk?"meganeStopWalk":"walkBetween")),el("p","",stopName(step.from)+" → "+stopName(step.to)),el("p","help",t("distance")+" "+dm(step.distanceM)+" / "+t("platformNote")));
+ const titleKey=finalWalk?"meganeStopWalk":step.purpose==="showaStart"?"showaStartWalk":step.purpose==="showaEnd"?"showaEndWalk":"walkBetween";
+ root.append(el("strong","",t(titleKey)),el("p","",stopName(step.from)+" → "+stopName(step.to)),el("p","help",t("distance")+" "+dm(step.distanceM)+" / "+t("mapNote")));
  const a=el("a","btn flat",t(finalWalk?"meganeStopWalkLink":"walkMap"));a.href=mapDirections(step.from,step.to);a.target="_blank";a.rel="noopener noreferrer";root.append(a);return root;
 }
 function meganeFinishCard(){
@@ -1292,8 +1318,10 @@ function doImport(kind){
  const key=far|| (p.approx?"importApprox":"importOK");rememberNotice(kind,key,far||p.approx?"warn":"success",p.approx&&far?t("importApprox"):"");
 }
 $("lang-ja").onclick=()=>setLanguage("ja");$("lang-en").onclick=()=>setLanguage("en");
-$("originInput").addEventListener("input",renderOrigin);
-$("originListBtn").onclick=()=>{originShowAll=!originShowAll;renderOrigin()};
+$("originInput").addEventListener("change",()=>{
+ const id=$("originInput").value;
+ if(DATA.stops[id])chooseOrigin(id);else clearSelection("origin");
+});
 $("destInput").addEventListener("input",()=>{renderDestSearch();renderBrowse()});
 $("gpsBtn").onclick=()=>showPrivacy(true);$("privacyBtn").onclick=()=>showPrivacy(false);
 $("allowGps").onclick=()=>{safeSet(STORE.gpsPref,"yes");$("privacyDialog").close();gpsMode=false;startGps()};
@@ -1313,7 +1341,7 @@ $("clearHistory").onclick=()=>{safeRemove(STORE.history);renderBrowse();notify("
 $("clearAll").onclick=()=>{
  ++gpsRequestId;$("gpsBtn").disabled=false;
  for(const k of Object.values(STORE))safeRemove(k);
- origin=null;dest=null;selectedSpot=null;gpsChoices=[];importChoices=[];gpsAccuracy=null;resetRoutes();routePreference="balanced";category="all";originShowAll=false;lastGpsMessage=lastImportMessage=lastDestImportMessage=null;
+ origin=null;dest=null;selectedSpot=null;gpsChoices=[];importChoices=[];gpsAccuracy=null;resetRoutes();routePreference="balanced";category="all";lastGpsMessage=lastImportMessage=lastDestImportMessage=null;
  for(const id of ["originInput","destInput","originCoord","destCoord","mapQuery"])$(id).value="";
  for(const id of ["gpsNotice","originImportNotice","destImportNotice"])notify(id);
  lang=initialLang();applyLanguage();notify("settingsNotice","allCleared","success");
